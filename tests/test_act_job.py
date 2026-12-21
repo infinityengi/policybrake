@@ -121,13 +121,6 @@ def test_full_run_survives_a_lost_vm(tmp_path):
     assert not (tmp_path / "vm").exists()  # released
 
 
-def test_vm_time_limit_keeps_the_checkpoint_and_releases_the_vm(tmp_path):
-    p = launch(tmp_path, "--steps", "2000", "--max-hours", "0.0025")
-    assert p.returncode != 0 and "limit reached" in p.stderr
-    assert list((tmp_path / "repo/.local/act/seed3/packs").glob("ckpt-*/manifest.json"))
-    assert not (tmp_path / "vm").exists()
-
-
 def test_refuses_a_low_balance(tmp_path):
     p = launch(tmp_path, FAKE_BALANCE="89.0")
     assert p.returncode != 0
@@ -152,3 +145,10 @@ def test_train_command_uses_the_seed_once():
     assert [c for c in cmd if c.startswith("--seed=")] == ["--seed=2"]
     assert [c for c in cmd if c.startswith("--save_freq=")] == ["--save_freq=20000"]
     assert "--policy.push_to_hub=false" in cmd
+
+
+def test_vm_time_limit_keeps_the_checkpoint_and_releases_the_vm(tmp_path):
+    p = launch(tmp_path, "--steps", "2000", "--max-hours", "0.0025")
+    assert p.returncode != 0 and "limit reached" in p.stderr
+    assert list((tmp_path / "repo/.local/act/seed3/packs").glob("ckpt-*/manifest.json"))
+    assert not (tmp_path / "vm").exists()
