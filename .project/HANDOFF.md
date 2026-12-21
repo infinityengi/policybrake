@@ -1,7 +1,7 @@
 # Handoff (updated 2026-12-21, by Claude Code)
 
 - **Objective:** M0, measure what ACT training and simulator evaluation cost on a Colab L4.
-- **Current state:** repo, spec, plan, timing script and tests are done. First timing job launched 15:32, no result yet.
+- **Current state:** first launch got HTTP 503 (no L4 free, 0 units spent). The launcher now retries every 5 minutes, 24 tries.
 - **Branch / HEAD / dirty:** main / see `git log -1` / see `git status`. No GitHub remote yet; creating one needs Om's OK.
 - **Verified facts:** Colab balance was 376.78 units before the job. Log pattern checked against LeRobot 0.7.1 source.
 - **Done this session:** project-os baseline, `docs/SPEC.md`, `docs/PLAN.md`, `scripts/colab/`, 7 tests.

@@ -4,6 +4,8 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 MIN_BALANCE=${MIN_BALANCE:-90}
+TRIES=${TRIES:-24}      # 24 tries, 5 minutes apart: about 2.5 hours of waiting
+RETRY_S=${RETRY_S:-300}
 S=pb-timing
 LOG=.local/colab/act-timing-$(date +%Y%m%d-%H%M%S).log
 mkdir -p "$(dirname "$LOG")"
@@ -15,8 +17,14 @@ awk -v b="$before" -v m="$MIN_BALANCE" 'BEGIN{exit !(b>m)}' || { echo "balance $
 
 trap 'colab stop -s "$S" >/dev/null 2>&1 || true' EXIT
 echo "balance before: $before, log: $LOG"
-rc=0
-timeout 75m colab run --gpu L4 -s "$S" --timeout 900 scripts/colab/act_timing.py "$@" >"$LOG" 2>&1 || rc=$?
+for ((try = 1; try <= TRIES; try++)); do
+  rc=0
+  timeout 75m colab run --gpu L4 -s "$S" --timeout 900 scripts/colab/act_timing.py "$@" >"$LOG" 2>&1 || rc=$?
+  # Retry only when no GPU was assigned. Any other failure may have spent units, so stop there.
+  if [ "$rc" -eq 0 ] || ! grep -q "HTTP 503 while allocating" "$LOG"; then break; fi
+  echo "$(date +%T) try $try/$TRIES: no L4 free"
+  if [ "$try" -lt "$TRIES" ]; then sleep "$RETRY_S"; fi
+done
 colab stop -s "$S" >/dev/null 2>&1 || true
 after=$(balance)
 echo "exit $rc, balance after: $after"
