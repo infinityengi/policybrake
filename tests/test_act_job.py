@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -69,16 +70,17 @@ if cmd == "new":
     vm.mkdir(); sessions.parent.mkdir(parents=True, exist_ok=True)
     sessions.write_text(json.dumps({{args[1]: {{"endpoint": "ep"}}}})); sys.exit()
 if cmd == "stop": kill(); sys.exit()
+if cmd == "sessions":
+    names = json.loads(sessions.read_text()) if sessions.exists() else []
+    print(*[f"[{{n}}] ep" for n in names]); sys.exit()
 if not sessions.exists(): print(f"[colab] Session '{{args[1]}}' not found."); sys.exit(1)
 if cmd == "exec":
     code = sys.stdin.read().replace("/content", str(vm))
-    if "probe.json" in code:  # the watching cell outlives the command, which reports a timeout
-        code = code.replace("time.sleep(10)", "time.sleep(0.2)")
-        subprocess.Popen([sys.executable, "-c", code], start_new_session=True, stdin=subprocess.DEVNULL,
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        time.sleep(0.5); print("TimeoutError: no message from the kernel for 8s"); sys.exit(1)
+    code = code.replace("time.sleep(10)", "time.sleep(0.2)")
     sys.exit(subprocess.run([sys.executable, "-c", code]).returncode)
 if cmd == "upload":
+    if args[2].endswith("part-000") and not (tmp / "refused").exists():
+        (tmp / "refused").touch(); print("[colab] Upload failed: write timed out"); sys.exit(1)
     dest = local(args[3]); shutil.copy(args[2], dest)
     if dest.suffix == ".py":
         text = dest.read_text().replace("/content", str(vm))
@@ -142,7 +144,12 @@ def test_pack_round_trip_and_checksum(tmp_path):
     assert len(m["parts"]) > 1
     act_job.unpack(tmp_path / "packs/ckpt-0000020", tmp_path / "out")
     assert (tmp_path / "out/000020/weights").read_bytes() == (src / "weights").read_bytes()
+    shutil.copytree(tmp_path / "packs/ckpt-0000020", tmp_path / "again")
     (tmp_path / "packs/ckpt-0000020/part-000").write_bytes(b"broken")
+    small = act_job.resplit(tmp_path / "again", tmp_path / "small", 1000)
+    act_job.unpack(tmp_path / "small", tmp_path / "out3")
+    assert len(small["parts"]) > len(m["parts"])
+    assert (tmp_path / "out3/000020/weights").read_bytes() == (src / "weights").read_bytes()
     with pytest.raises(SystemExit, match="checksum"):
         act_job.unpack(tmp_path / "packs/ckpt-0000020", tmp_path / "out2")
 

@@ -8,8 +8,9 @@
 - **Done this session:** repo, spec, plan, timing and rehearsal scripts, tests, measured budget.
 - **M1 job:** `just act-train SEED` works; the CPU rehearsal survived a forced VM loss (0.02 units).
 - **Approved by Om (21 Dec):** three ACT runs, seeds 0-2, about 30 units in total. Nothing beyond that.
-- **Outage, 21 Dec 19:57-20:28:** seed 0 lost its first VM at about 18,000 steps, before a checkpoint, and restarted from 0
-  (about 1 h, 2.7 units). Its limit is now 5.2 h; seeds 1 and 2 use `--max-hours 4.0`, so all three stay under 36 units.
+- **VM losses, 21 Dec:** seed 0 lost VM 1 in an internet outage (19:57-20:28, restart from 0) and VM 2 at 21:43
+  (resumes from step 20,000). Both had no live notebook connection for 20-30 min; the launcher now holds one open.
+  Limits: `--max-hours` 5.4 for seed 0, 3.9 for seeds 1 and 2, together at most 36 units.
 - **EXACT next action:** see which of `results/act-seed{0,1,2}.json` exist. For a missing one, check `colab sessions`
   and `.local/act/seedN/`, then run `just act-train N` again; it attaches or resumes. Then pool the successes
   with exact binomial intervals and write them into `docs/PLAN.md`.

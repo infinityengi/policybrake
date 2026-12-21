@@ -37,9 +37,9 @@ p = subprocess.Popen([sys.executable, "-u", "/content/act_job.py", *{args!r}], s
 print("STARTED", p.pid)
 """
 
-# Colab takes back a VM whose notebook kernel is idle, even while a detached process is using the GPU.
-# This cell keeps the kernel busy until an hour after the job ends, so the laptop may lose its connection.
-# It writes the state to a file, because a busy kernel cannot answer other cells.
+# Colab took back two L4 VMs that had no live notebook connection for 20 to 30 minutes (21 Dec 2026), although
+# the job was using the GPU. The launcher therefore keeps one connection open to this cell, which stays busy
+# until an hour after the job ends. It writes the state to a file: a busy kernel cannot answer other cells.
 HOLD = """
 import json, pathlib, time
 root = pathlib.Path("/content/job")
@@ -69,6 +69,7 @@ while root.exists() and (ended is None or time.time() - ended < 3600):
             ended = time.time()
     except Exception as e:
         print("HOLD", repr(e))
+    print(".", end="", flush=True)
     time.sleep({every})
 """
 
@@ -112,6 +113,7 @@ class Run:
         self.dir = REPO / ".local" / a.tag / f"seed{a.seed}"
         self.packs = self.dir / "packs"
         self.packs.mkdir(parents=True, exist_ok=True)
+        self.line: subprocess.Popen | None = None
         self.state_path = self.dir / "launcher.json"
         self.state = {"vm_s": 0.0, "vms": 0}
         if self.state_path.exists():
@@ -143,7 +145,34 @@ class Run:
         self.save()
         say(f"VM {self.state['vms']} ready")
 
+    def connect(self) -> bool:
+        """Keep one live notebook connection open. Return True if a new one had to be started."""
+        if self.line and self.line.poll() is None:
+            return False
+        say("opening the notebook connection")
+        with open(self.dir / "connection.log", "a") as log:
+            cmd = ["colab", "exec", "-s", self.name, "--timeout", "0"]
+            self.line = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=log, stderr=log, text=True)
+        self.line.stdin.write(HOLD.replace("{every}", "10"))
+        self.line.stdin.close()
+        return True
+
+    def upload(self, local: Path, remote: str) -> None:
+        for n in range(1, 6):
+            try:
+                colab("upload", "-s", self.name, str(local), remote)
+                return
+            except CommandFailed as e:
+                if n == 5:
+                    raise
+                say(f"upload try {n} of {local.name} failed:", str(e)[-120:])
+                time.sleep(min(10, self.a.poll_s))
+
     def release(self) -> None:
+        if self.line:
+            self.line.kill()
+            self.line.wait()
+            self.line = None
         for target in (self.name, self.state.get("endpoint")):
             if target:
                 try:
@@ -155,14 +184,18 @@ class Run:
         make = f"import pathlib; pathlib.Path('{ROOT}/resume').mkdir(parents=True, exist_ok=True)"
         colab("exec", "-s", self.name, "--timeout", "60", stdin=make)
         for f in ("act_timing.py", "act_job.py"):
-            colab("upload", "-s", self.name, str(HERE / f), f"/content/{f}")
+            self.upload(HERE / f, f"/content/{f}")
         args = ["--seed", str(self.a.seed), "--device", self.a.device, *self.extra]
         packs = self.fetched()
         if packs:
             step = int(packs[-1].name.split("-")[1])
             say(f"uploading the checkpoint of step {step}")
-            for f in sorted(packs[-1].iterdir()):
-                colab("upload", "-s", self.name, str(f), f"{ROOT}/resume/{f.name}")
+            # The CLI allows about 30 s per file, too short for a 48 MB part on a slow uplink.
+            small = self.dir / "upload"
+            act_job.resplit(packs[-1], small, 8 * 1024 * 1024)
+            for f in sorted(small.iterdir()):
+                self.upload(f, f"{ROOT}/resume/{f.name}")
+            shutil.rmtree(small)
             args += ["--resume-step", str(step)]
         colab("exec", "-s", self.name, "--timeout", "60", stdin=START.format(args=args))
         say("job started:", *args)
@@ -200,19 +233,16 @@ class Run:
         return r if time.time() - r["time"] < STALE_S else None
 
     def probe(self) -> dict:
-        r = self.read_probe()
-        if r is None:
-            say("starting the watching cell")
-            try:  # it never returns, so the command is expected to time out while the cell keeps running
-                colab(
-                    "exec", "-s", self.name, "--timeout", "8", stdin=HOLD.replace("{every}", "10"), limit_s=60
-                )
-            except CommandFailed:
-                pass
+        fresh = self.connect()
+        for _ in range(6 if fresh else 1):
             r = self.read_probe()
-        if r is None:
-            raise CommandFailed("the watching cell did not start")
-        return r
+            if r is not None:
+                return r
+            time.sleep(min(5, self.a.poll_s))
+        # Ask Colab for its own list: a failed request does not prove that the VM is gone.
+        if f"[{self.name}]" not in colab("sessions", limit_s=90):
+            raise SessionLost("not in Colab's list of sessions")
+        raise CommandFailed("no recent state file")
 
     def follow(self) -> dict:
         """Poll until the job ends. Return its final status."""
@@ -274,7 +304,7 @@ def parse(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[str]]
     p.add_argument("--tag", default="act", help="names the session and the output folder")
     p.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
     p.add_argument("--max-hours", type=float, default=4.4, help="VM time for this seed, all VMs together")
-    p.add_argument("--max-vms", type=int, default=4)
+    p.add_argument("--max-vms", type=int, default=8)
     p.add_argument("--tries", type=int, default=120)
     p.add_argument("--retry-s", type=float, default=300)
     p.add_argument("--poll-s", type=float, default=120)
@@ -295,7 +325,10 @@ def main(argv: list[str] | None = None) -> int:
             try:
                 if not attach:
                     run.new_vm()
-                    run.start_job()
+                    try:
+                        run.start_job()
+                    except CommandFailed as e:
+                        raise SessionLost(f"could not start the job: {e}") from e
                 status = run.follow()
                 break
             except SessionLost as e:

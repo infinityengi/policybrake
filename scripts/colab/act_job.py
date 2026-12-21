@@ -12,6 +12,7 @@ import subprocess
 import tarfile
 import threading
 import time
+from collections.abc import Iterator
 from pathlib import Path
 
 import act_timing as act
@@ -26,23 +27,42 @@ def write_json(path: Path, data: dict) -> None:
     tmp.replace(path)
 
 
-def pack(src: Path, dest: Path, name: str, part_bytes: int = PART_BYTES) -> dict:
-    """Tar `src` into parts under `dest/name`. The manifest is written last: it marks a complete pack."""
-    out = dest / name
+def split(chunks: Iterator[bytes], out: Path, name: str) -> dict:
+    """Write numbered parts to `out`. The manifest is written last: it marks a complete pack."""
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
-    tar_path = dest / f"{name}.tar"
-    with tarfile.open(tar_path, "w") as t:
-        t.add(src, arcname=src.name)
     parts = []
-    with open(tar_path, "rb") as f:
-        while data := f.read(part_bytes):
-            part = out / f"part-{len(parts):03d}"
-            part.write_bytes(data)
-            parts.append({"file": part.name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
-    tar_path.unlink()
+    for data in chunks:
+        part = out / f"part-{len(parts):03d}"
+        part.write_bytes(data)
+        parts.append({"file": part.name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
     manifest = {"name": name, "parts": parts}
     write_json(out / "manifest.json", manifest)
+    return manifest
+
+
+def resplit(pack_dir: Path, out: Path, part_bytes: int) -> dict:
+    """Copy a verified pack with smaller parts."""
+    manifest = json.loads((pack_dir / "manifest.json").read_text())
+
+    def chunks() -> Iterator[bytes]:
+        for p in manifest["parts"]:
+            data = (pack_dir / p["file"]).read_bytes()
+            for i in range(0, len(data), part_bytes):
+                yield data[i : i + part_bytes]
+
+    return split(chunks(), out, manifest["name"])
+
+
+def pack(src: Path, dest: Path, name: str, part_bytes: int = PART_BYTES) -> dict:
+    """Tar `src` into parts under `dest/name`."""
+    tar_path = dest / f"{name}.tar"
+    dest.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(tar_path, "w") as t:
+        t.add(src, arcname=src.name)
+    with open(tar_path, "rb") as f:
+        manifest = split(iter(lambda: f.read(part_bytes), b""), dest / name, name)
+    tar_path.unlink()
     return manifest
 
 
