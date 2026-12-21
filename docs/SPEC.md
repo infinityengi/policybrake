@@ -29,6 +29,12 @@ Cube friction, cube mass, camera pose, and action delay. Levels are fixed before
 - Filter: first a CBF-QP on joint position, joint speed and workspace limits. A predictive filter built on
   `safefilter` comes second, because `safefilter` has only a vehicle model today and needs an arm model.
 
+## M1 baseline protocol (fixed on 21 Dec 2026, before any baseline result)
+- ACT with LeRobot 0.7.1 defaults, batch 8, 100,000 steps, training seeds 0, 1 and 2.
+- Only the final checkpoint is evaluated. No checkpoint is picked by its success rate.
+- 50 nominal episodes per training seed, simulator seeds 1000-1049, the same for every policy.
+- These simulator seeds are for the baseline only. Calibration uses 2000 and up, the protected test 3000 and up.
+
 ## Metrics
 Task success, episodes with a safety violation, false-stop rate on episodes V0 would have finished,
 alarm lead time, and added time per control step. Report counts with exact binomial intervals.

@@ -55,6 +55,10 @@ def install_commands(device: str) -> list[list[str]]:
     ]
 
 
+def freeze_command() -> list[str]:
+    return [sys.executable, "-m", "uv", "pip", "freeze", "--python", str(VENV / "bin" / "python")]
+
+
 def train_command(out: str, steps: int, log_freq: int, batch: int, workers: int, device: str) -> list[str]:
     return [
         str(VENV / "bin" / "lerobot-train"),
@@ -74,6 +78,11 @@ def train_command(out: str, steps: int, log_freq: int, batch: int, workers: int,
         f"--save_freq={steps}",
         "--trackio.enable=false",
     ]
+
+
+def resume_command(step_dir: str) -> list[str]:
+    config = f"{step_dir}/pretrained_model/train_config.json"
+    return [str(VENV / "bin" / "lerobot-train"), f"--config_path={config}", "--resume=true"]
 
 
 def eval_command(policy: str, out: str, episodes: int, batch: int, device: str) -> list[str]:

@@ -2,6 +2,12 @@
 
 Newest first. Context → decision → alternatives → consequences, 5–10 lines each.
 
+## 2026-12-21: detached Colab training with checkpoints fetched to the laptop
+- Context: a full ACT run takes over 3 h; `colab run` loses everything if the connection or the VM goes.
+- Decision: a detached job on the VM, a polling launcher on the laptop, checkpoints in checksummed 48 MB parts.
+- Alternatives: Google Drive (needs a sign-in on each VM); Hugging Face Hub (would put a token on the VM).
+- Consequences: at most 20,000 steps (about 40 min, 2 units) are lost with a VM; the laptop must stay on.
+
 ## 2026-12-21: Python 3.12 environment on Colab, CPU rehearsal before GPU jobs
 - Context: Colab runs Python 3.13; `labmaze` has wheels only up to 3.12, so the first L4 run failed at install.
 - Decision: build a 3.12 environment with a pinned `uv`, wheels only, packages as of 2026-12-21; rehearse on CPU.

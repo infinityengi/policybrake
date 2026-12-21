@@ -1,0 +1,280 @@
+"""Run act_job.py for one seed on Colab from the laptop. Spends compute units; always releases the VM.
+
+The job runs detached on the VM, so a short network loss here does not end it. Every checkpoint is
+fetched and verified. If Colab takes the VM away, a new one continues from the last fetched checkpoint.
+If this launcher was killed, starting it again attaches to the VM that is still running.
+"""
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import act_job  # noqa: E402
+
+REPO = Path(__file__).parents[2]
+HERE = Path(__file__).parent
+SESSIONS = Path.home() / ".config" / "colab-cli" / "sessions.json"
+ROOT = "/content/job"
+MIN_BALANCE = 90.0
+
+START = """
+import pathlib, subprocess, sys
+root = pathlib.Path("/content/job")
+log = open(root / "log.txt", "a")
+p = subprocess.Popen([sys.executable, "-u", "/content/act_job.py", *{args!r}], stdout=log,
+                     stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True,
+                     cwd="/content")
+(root / "pid").write_text(str(p.pid))
+print("STARTED", p.pid)
+"""
+
+PROBE = """
+import json, pathlib
+root = pathlib.Path("/content/job")
+def read(p):
+    return json.loads(p.read_text()) if p.exists() else None
+alive = False
+if (root / "pid").exists():
+    stat = pathlib.Path("/proc", (root / "pid").read_text(), "stat")
+    alive = stat.exists() and stat.read_text().rsplit(")", 1)[1].split()[0] != "Z"
+log = root / "log.txt"
+tail = log.read_bytes()[-6000:].decode(errors="replace") if log.exists() else ""
+packs = [read(m) for m in sorted(root.glob("packs/*/manifest.json"))]
+found = dict(alive=alive, status=read(root / "status.json"), packs=packs, tail=tail)
+print("PROBE_JSON " + json.dumps(found))
+"""
+
+
+class SessionLost(Exception):
+    """Colab no longer has the VM."""
+
+
+class CommandFailed(Exception):
+    """A colab command failed for another reason, such as the network."""
+
+
+def say(*text) -> None:
+    print(time.strftime("%H:%M:%S"), *text, flush=True)
+
+
+def colab(*args: str, stdin: str | None = None, limit_s: float = 600) -> str:
+    try:
+        p = subprocess.run(["colab", *args], input=stdin, capture_output=True, text=True, timeout=limit_s)
+    except subprocess.TimeoutExpired as e:
+        raise CommandFailed(f"colab {args[0]} took over {limit_s:.0f} s") from e
+    text = p.stdout + p.stderr
+    if re.search(r"Session '.*' (not found|appears to be lost)", text):
+        raise SessionLost(text.strip()[-300:])
+    if p.returncode != 0:
+        raise CommandFailed(text.strip()[-600:] or f"colab {args[0]} exited with {p.returncode}")
+    return text
+
+
+def balance() -> float:
+    m = re.search(r"Current balance: ([\d.]+)", colab("usage", limit_s=60))
+    if not m:
+        raise CommandFailed("cannot read the Colab balance")
+    return float(m[1])
+
+
+class Run:
+    def __init__(self, a: argparse.Namespace, extra: list[str]):
+        self.a, self.extra = a, extra
+        self.name = f"pb-{a.tag}-s{a.seed}"
+        self.dir = REPO / ".local" / a.tag / f"seed{a.seed}"
+        self.packs = self.dir / "packs"
+        self.packs.mkdir(parents=True, exist_ok=True)
+        self.state_path = self.dir / "launcher.json"
+        self.state = {"vm_s": 0.0, "vms": 0}
+        if self.state_path.exists():
+            self.state |= json.loads(self.state_path.read_text())
+
+    def save(self) -> None:
+        act_job.write_json(self.state_path, self.state)
+
+    def fetched(self) -> list[Path]:
+        return sorted(m.parent for m in self.packs.glob("ckpt-*/manifest.json"))
+
+    def session(self) -> dict | None:
+        return json.loads(SESSIONS.read_text()).get(self.name) if SESSIONS.exists() else None
+
+    def new_vm(self) -> None:
+        gpu = [] if self.a.device == "cpu" else ["--gpu", "L4"]
+        for n in range(1, self.a.tries + 1):
+            try:
+                colab("new", "-s", self.name, *gpu)
+                break
+            except CommandFailed as e:
+                if "HTTP 503" not in str(e) or n == self.a.tries:
+                    raise
+                say(f"try {n}/{self.a.tries}: no machine free")
+                time.sleep(self.a.retry_s)
+        # The endpoint lets us release the VM even if the CLI forgets the session name.
+        self.state["endpoint"] = (self.session() or {}).get("endpoint")
+        self.state["vms"] += 1
+        self.save()
+        say(f"VM {self.state['vms']} ready")
+
+    def release(self) -> None:
+        for target in (self.name, self.state.get("endpoint")):
+            if target:
+                try:
+                    colab("stop", "-s", target, limit_s=120)
+                except (SessionLost, CommandFailed):
+                    pass
+
+    def start_job(self) -> None:
+        make = f"import pathlib; pathlib.Path('{ROOT}/resume').mkdir(parents=True, exist_ok=True)"
+        colab("exec", "-s", self.name, "--timeout", "60", stdin=make)
+        for f in ("act_timing.py", "act_job.py"):
+            colab("upload", "-s", self.name, str(HERE / f), f"/content/{f}")
+        args = ["--seed", str(self.a.seed), "--device", self.a.device, *self.extra]
+        packs = self.fetched()
+        if packs:
+            step = int(packs[-1].name.split("-")[1])
+            say(f"uploading the checkpoint of step {step}")
+            for f in sorted(packs[-1].iterdir()):
+                colab("upload", "-s", self.name, str(f), f"{ROOT}/resume/{f.name}")
+            args += ["--resume-step", str(step)]
+        colab("exec", "-s", self.name, "--timeout", "60", stdin=START.format(args=args))
+        say("job started:", *args)
+
+    def fetch(self, manifest: dict) -> None:
+        dest = self.packs / manifest["name"]
+        if (dest / "manifest.json").exists():
+            return
+        dest.mkdir(exist_ok=True)
+        start = time.monotonic()
+        for p in manifest["parts"]:
+            local = dest / p["file"]
+            if not (local.exists() and hashlib.sha256(local.read_bytes()).hexdigest() == p["sha256"]):
+                remote = f"{ROOT}/packs/{manifest['name']}/{p['file']}"
+                colab("download", "-s", self.name, remote, str(local))
+                if hashlib.sha256(local.read_bytes()).hexdigest() != p["sha256"]:
+                    raise CommandFailed(f"checksum mismatch: {local}")
+        act_job.write_json(dest / "manifest.json", manifest)
+        mb = sum(p["bytes"] for p in manifest["parts"]) / 1e6
+        say(f"fetched {manifest['name']}: {mb:.0f} MB in {time.monotonic() - start:.0f} s")
+        for old in self.fetched()[:-1]:
+            shutil.rmtree(old)
+
+    def probe(self) -> dict:
+        text = colab("exec", "-s", self.name, "--timeout", "120", stdin=PROBE, limit_s=240)
+        for line in text.splitlines():
+            if line.startswith("PROBE_JSON "):
+                return json.loads(line.removeprefix("PROBE_JSON "))
+        raise CommandFailed(f"no probe output: {text[-300:]}")
+
+    def follow(self) -> dict:
+        """Poll until the job ends. Return its final status."""
+        tick = time.monotonic()
+        while True:
+            now = time.monotonic()
+            self.state["vm_s"] += now - tick
+            tick = now
+            self.save()
+            if self.state["vm_s"] > self.a.max_hours * 3600:
+                raise SystemExit(f"stopped: {self.a.max_hours} h VM limit reached; checkpoints are kept")
+            try:
+                r = self.probe()
+                (self.dir / "tail.txt").write_text(r["tail"])
+                steps = re.findall(r"(\d+)/\d+ \[[^\]]*\]INFO[^\n]*?loss:(\S+)", r["tail"])
+                status = r["status"] or {}
+                at = f"step {steps[-1][0]} loss {steps[-1][1]}" if steps else ""
+                say(f"{self.state['vm_s'] / 3600:.2f} h", status.get("stage", "starting"), at)
+                # Newest first: an older checkpoint is useless once a newer one is here.
+                have = {p.name for p in self.fetched()}
+                ckpts = [m for m in r["packs"] if m["name"].startswith("ckpt-")]
+                if ckpts and ckpts[-1]["name"] > max(have, default=""):
+                    self.fetch(ckpts[-1])
+                if status.get("state") == "done":
+                    self.fetch(next(m for m in r["packs"] if m["name"] == "final"))
+                    return status
+                if status.get("state") == "failed" or not r["alive"]:
+                    colab("download", "-s", self.name, f"{ROOT}/log.txt", str(self.dir / "log.txt"))
+                    return {"state": "failed", "error": "process died", **status}
+                if balance() <= MIN_BALANCE:
+                    raise SystemExit(f"stopped: balance at or below {MIN_BALANCE}; checkpoints are kept")
+            except CommandFailed as e:
+                say("will try again:", str(e)[-200:])
+            time.sleep(self.a.poll_s)
+
+    def finish(self, status: dict) -> dict:
+        """Extract the final policy and evaluation, then drop the large packs."""
+        shutil.rmtree(self.dir / "final", ignore_errors=True)
+        act_job.unpack(self.packs / "final", self.dir)
+        ckpt = self.dir / "ckpt"
+        act_job.unpack(self.fetched()[-1], ckpt)
+        [step_dir] = list(ckpt.iterdir())
+        shutil.rmtree(self.dir / "policy", ignore_errors=True)
+        (step_dir / "pretrained_model").rename(self.dir / "policy")
+        shutil.rmtree(ckpt)
+        shutil.rmtree(self.packs)
+        info = json.loads((self.dir / "final" / "eval" / "eval_info.json").read_text())
+        result = {k: v for k, v in status.items() if k not in ("state", "stage")}
+        result["overall"] = {k: v for k, v in info["overall"].items() if not k.startswith("video")}
+        result["successes"] = info["per_task"][0]["metrics"]["successes"]
+        result |= {"vm_hours": round(self.state["vm_s"] / 3600, 2), "vms": self.state["vms"]}
+        self.state_path.unlink()
+        return result
+
+
+def parse(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[str]]:
+    p = argparse.ArgumentParser(epilog="other options are passed to act_job.py")
+    p.add_argument("--seed", type=int, required=True)
+    p.add_argument("--tag", default="act", help="names the session and the output folder")
+    p.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
+    p.add_argument("--max-hours", type=float, default=4.4, help="VM time for this seed, all VMs together")
+    p.add_argument("--max-vms", type=int, default=4)
+    p.add_argument("--tries", type=int, default=60)
+    p.add_argument("--retry-s", type=float, default=300)
+    p.add_argument("--poll-s", type=float, default=120)
+    return p.parse_known_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    a, extra = parse(argv)
+    run = Run(a, extra)
+    before = balance()
+    if before <= MIN_BALANCE:
+        raise SystemExit(f"balance {before} is at or below {MIN_BALANCE}")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit("terminated"))
+    say(f"{run.name}: balance {before}, output {run.dir}")
+    try:
+        attach = run.session() is not None
+        while True:
+            try:
+                if not attach:
+                    run.new_vm()
+                    run.start_job()
+                status = run.follow()
+                break
+            except SessionLost as e:
+                say("VM lost:", str(e)[-200:])
+                run.release()
+                if run.state["vms"] >= a.max_vms:
+                    raise SystemExit(f"gave up after {a.max_vms} VMs; checkpoints are kept") from e
+                attach = False
+    finally:
+        run.release()
+    if status["state"] != "done":
+        say("FAILED", status.get("error"), "- see", run.dir / "log.txt")
+        return 1
+    result = run.finish(status)
+    out = REPO / "results" / f"act-seed{a.seed}.json" if a.tag == "act" else run.dir / "result.json"
+    out.write_text(json.dumps(result, indent=2) + "\n")
+    say(f"done, balance {balance()}, result {out}")
+    print(json.dumps(result["overall"]))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

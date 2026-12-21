@@ -11,6 +11,16 @@ colab-rehearse:
 colab-timing *ARGS:
     scripts/colab/run_timing.sh {{ARGS}}
 
+# rehearse the full training job on a Colab CPU machine: train, save, resume on a new VM, evaluate
+act-rehearse *ARGS:
+    python3 scripts/colab/launch_act.py --seed 0 --tag rehearse --device cpu --max-hours 0.6 --poll-s 20 \
+        --steps 6 --save-freq 2 --log-freq 1 --batch 2 --workers 2 --episodes 2 --eval-batch 2 {{ARGS}}
+
+# train and evaluate ACT for one seed on a Colab L4 (about 10 units); run it again to resume
+act-train SEED *ARGS:
+    systemd-inhibit --what=sleep:idle --mode=block --who=policybrake --why="ACT training" \
+        python3 scripts/colab/launch_act.py --seed {{SEED}} {{ARGS}}
+
 # kit:start justfile
 # install hooks and project deps
 setup:
