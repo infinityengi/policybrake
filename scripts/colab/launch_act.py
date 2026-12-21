@@ -24,6 +24,7 @@ HERE = Path(__file__).parent
 SESSIONS = Path.home() / ".config" / "colab-cli" / "sessions.json"
 ROOT = "/content/job"
 MIN_BALANCE = 90.0
+STALE_S = 180.0
 
 START = """
 import pathlib, subprocess, sys
@@ -36,20 +37,39 @@ p = subprocess.Popen([sys.executable, "-u", "/content/act_job.py", *{args!r}], s
 print("STARTED", p.pid)
 """
 
-PROBE = """
-import json, pathlib
+# Colab takes back a VM whose notebook kernel is idle, even while a detached process is using the GPU.
+# This cell keeps the kernel busy until an hour after the job ends, so the laptop may lose its connection.
+# It writes the state to a file, because a busy kernel cannot answer other cells.
+HOLD = """
+import json, pathlib, time
 root = pathlib.Path("/content/job")
 def read(p):
     return json.loads(p.read_text()) if p.exists() else None
-alive = False
-if (root / "pid").exists():
-    stat = pathlib.Path("/proc", (root / "pid").read_text(), "stat")
-    alive = stat.exists() and stat.read_text().rsplit(")", 1)[1].split()[0] != "Z"
-log = root / "log.txt"
-tail = log.read_bytes()[-6000:].decode(errors="replace") if log.exists() else ""
-packs = [read(m) for m in sorted(root.glob("packs/*/manifest.json"))]
-found = dict(alive=alive, status=read(root / "status.json"), packs=packs, tail=tail)
-print("PROBE_JSON " + json.dumps(found))
+def snapshot():
+    alive = False
+    if (root / "pid").exists():
+        stat = pathlib.Path("/proc", (root / "pid").read_text(), "stat")
+        alive = stat.exists() and stat.read_text().rsplit(")", 1)[1].split()[0] != "Z"
+    log = root / "log.txt"
+    tail = b""
+    if log.exists():
+        with open(log, "rb") as f:
+            f.seek(max(0, log.stat().st_size - 6000))
+            tail = f.read()
+    packs = [read(m) for m in sorted(root.glob("packs/*/manifest.json"))]
+    return dict(time=time.time(), alive=alive, status=read(root / "status.json"), packs=packs,
+                tail=tail.decode(errors="replace"))
+ended = None
+while root.exists() and (ended is None or time.time() - ended < 3600):
+    try:
+        found = snapshot()
+        (root / "probe.tmp").write_text(json.dumps(found))
+        (root / "probe.tmp").replace(root / "probe.json")
+        if not found["alive"] and ended is None:
+            ended = time.time()
+    except Exception as e:
+        print("HOLD", repr(e))
+    time.sleep({every})
 """
 
 
@@ -166,12 +186,33 @@ class Run:
         for old in self.fetched()[:-1]:
             shutil.rmtree(old)
 
+    def read_probe(self) -> dict | None:
+        """Fetch the state file. None when the watching cell has not written it lately."""
+        local = self.dir / "probe.json"
+        local.unlink(missing_ok=True)
+        try:
+            colab("download", "-s", self.name, f"{ROOT}/probe.json", str(local), limit_s=90)
+        except CommandFailed as e:
+            if "not found" in str(e):
+                return None
+            raise
+        r = json.loads(local.read_text())
+        return r if time.time() - r["time"] < STALE_S else None
+
     def probe(self) -> dict:
-        text = colab("exec", "-s", self.name, "--timeout", "120", stdin=PROBE, limit_s=240)
-        for line in text.splitlines():
-            if line.startswith("PROBE_JSON "):
-                return json.loads(line.removeprefix("PROBE_JSON "))
-        raise CommandFailed(f"no probe output: {text[-300:]}")
+        r = self.read_probe()
+        if r is None:
+            say("starting the watching cell")
+            try:  # it never returns, so the command is expected to time out while the cell keeps running
+                colab(
+                    "exec", "-s", self.name, "--timeout", "8", stdin=HOLD.replace("{every}", "10"), limit_s=60
+                )
+            except CommandFailed:
+                pass
+            r = self.read_probe()
+        if r is None:
+            raise CommandFailed("the watching cell did not start")
+        return r
 
     def follow(self) -> dict:
         """Poll until the job ends. Return its final status."""

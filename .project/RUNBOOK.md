@@ -15,6 +15,8 @@ Machine-wide procedures: ~/workspace-kit/runbooks/ (link, don't copy).
 ## ACT training (`just act-train SEED`)
 - About 10 units and 3.5-4 h per seed. Rehearse first after any change: `just act-rehearse` (CPU, almost free).
 - The job runs detached on the VM. The laptop polls every 2 minutes and fetches each checkpoint (every 20,000 steps).
+- A watching cell keeps the notebook kernel busy, because Colab took back a VM after a 30-minute internet outage
+  on the laptop (21 Dec). A 45-minute test of this without contact is in `.local/idle/`.
 - Lost VM: the launcher gets a new one and continues by itself. Launcher killed: run the same command again.
 - Limits per seed: 4.4 h of VM time, 4 VMs, 90 unit balance. The checkpoint is kept when a limit is hit.
 - Output: `.local/act/seedN/` (`policy/`, `final/eval/`, `tail.txt`, `log.txt` after a failure), `results/act-seedN.json`.

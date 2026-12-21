@@ -50,7 +50,7 @@ def eval_command(*a): return [sys.executable, "-c", FAKE_EVAL, *_eval(*a)[1:]]
 """
 
 FAKE_COLAB = """#!{python}
-import json, os, pathlib, shutil, subprocess, sys
+import json, os, pathlib, shutil, subprocess, sys, time
 tmp = pathlib.Path({tmp!r}); vm = tmp / "vm"
 sessions = pathlib.Path(os.environ["HOME"], ".config/colab-cli/sessions.json")
 cmd, args = sys.argv[1], sys.argv[2:]
@@ -71,9 +71,11 @@ if cmd == "stop": kill(); sys.exit()
 if not sessions.exists(): print(f"[colab] Session '{{args[1]}}' not found."); sys.exit(1)
 if cmd == "exec":
     code = sys.stdin.read().replace("/content", str(vm))
-    if "PROBE_JSON" in code and (tmp / "lose").exists() and list((tmp / "home").glob("fetched")):
-        (tmp / "lose").unlink(); kill()
-        print(f"[colab] Session '{{args[1]}}' appears to be lost (404/401)."); sys.exit(1)
+    if "probe.json" in code:  # the watching cell outlives the command, which reports a timeout
+        code = code.replace("time.sleep(10)", "time.sleep(0.2)")
+        subprocess.Popen([sys.executable, "-c", code], start_new_session=True, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(0.5); print("TimeoutError: no message from the kernel for 8s"); sys.exit(1)
     sys.exit(subprocess.run([sys.executable, "-c", code]).returncode)
 if cmd == "upload":
     dest = local(args[3]); shutil.copy(args[2], dest)
@@ -82,6 +84,10 @@ if cmd == "upload":
         if dest.name == "act_timing.py": text = text.split("if __name__")[0] + (tmp / "stub").read_text()
         dest.write_text(text)
 if cmd == "download":
+    if (tmp / "lose").exists() and (tmp / "home/fetched").exists():
+        (tmp / "lose").unlink(); kill(); print(f"[colab] Session '{{args[1]}}' not found."); sys.exit(1)
+    if not local(args[2]).exists():
+        print("[colab] Download failed: File or directory not found"); sys.exit(1)
     shutil.copy(local(args[2]), args[3])
     if "ckpt-" in args[2]: (tmp / "home/fetched").touch()
 """
