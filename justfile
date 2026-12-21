@@ -36,7 +36,7 @@ check:
 test:
     uv run ruff check .
     uv run ruff format --check .
-    uv run pytest -q
+    uv run pytest -q -n 4 --dist worksteal
 
 # run the project
 run:
