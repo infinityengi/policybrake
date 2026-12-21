@@ -37,18 +37,20 @@ p = subprocess.Popen([sys.executable, "-u", "/content/act_job.py", *{args!r}], s
 print("STARTED", p.pid)
 """
 
-# Colab took back two L4 VMs that had no live notebook connection for 20 to 30 minutes (21 Dec 2026), although
-# the job was using the GPU. The launcher therefore keeps one connection open to this cell, which stays busy
-# until an hour after the job ends. It writes the state to a file: a busy kernel cannot answer other cells.
+# Colab took back two L4 VMs without a live notebook connection for 20 to 30 minutes (21 Dec 2026).
+# The cause is not known, so as a precaution the launcher keeps one connection open to this cell,
+# which stays busy until an hour after the job ends. It writes the state to a file: a busy kernel
+# cannot answer other cells.
 HOLD = """
 import json, pathlib, time
 root = pathlib.Path("/content/job")
 def read(p):
     return json.loads(p.read_text()) if p.exists() else None
 def snapshot():
-    alive = False
-    if (root / "pid").exists():
-        stat = pathlib.Path("/proc", (root / "pid").read_text(), "stat")
+    alive = None  # not started yet
+    pid = (root / "pid").read_text() if (root / "pid").exists() else ""
+    if pid:
+        stat = pathlib.Path("/proc", pid, "stat")
         alive = stat.exists() and stat.read_text().rsplit(")", 1)[1].split()[0] != "Z"
     log = root / "log.txt"
     tail = b""
@@ -65,7 +67,7 @@ while root.exists() and (ended is None or time.time() - ended < 3600):
         found = snapshot()
         (root / "probe.tmp").write_text(json.dumps(found))
         (root / "probe.tmp").replace(root / "probe.json")
-        if not found["alive"] and ended is None:
+        if found["alive"] is False and ended is None:
             ended = time.time()
     except Exception as e:
         print("HOLD", repr(e))
@@ -269,7 +271,7 @@ class Run:
                 if status.get("state") == "done":
                     self.fetch(next(m for m in r["packs"] if m["name"] == "final"))
                     return status
-                if status.get("state") == "failed" or not r["alive"]:
+                if status.get("state") == "failed" or r["alive"] is False:
                     colab("download", "-s", self.name, f"{ROOT}/log.txt", str(self.dir / "log.txt"))
                     return {"state": "failed", "error": "process died", **status}
                 if balance() <= MIN_BALANCE:

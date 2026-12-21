@@ -15,9 +15,11 @@ Machine-wide procedures: ~/workspace-kit/runbooks/ (link, don't copy).
 ## ACT training (`just act-train SEED`)
 - About 10 units and 3.5-4 h per seed. Rehearse first after any change: `just act-rehearse` (CPU, almost free).
 - The job runs detached on the VM. The laptop polls every 2 minutes and fetches each checkpoint (every 20,000 steps).
-- Colab took back two L4 VMs without a live notebook connection for 20-30 minutes, although they were training.
-  The launcher therefore holds one connection open all the time (`connection.log`). Whether a VM survives a long
-  laptop outage is not shown; the test is in `.local/idle/`.
+- Colab took back two L4 VMs (21 Dec) without a live notebook connection for 20-30 minutes. The cause is not known:
+  two CPU VMs, with and without a busy notebook cell, both survived 45 minutes without any contact. GPU VMs may have
+  other rules, or Colab may have needed the L4s. The launcher holds one connection open as a precaution.
+- Colab gives this account one GPU VM at a time (error 412 for a second one, seen all evening on 21 Dec), so queued
+  seeds run one after another. Each launcher retries every 5 minutes for 10 hours.
 - Lost VM: the launcher gets a new one and continues by itself. Launcher killed: run the same command again.
 - Limits per seed: 4.4 h of VM time, 8 VMs, 90 unit balance. The checkpoint is kept when a limit is hit.
 - Output: `.local/act/seedN/` (`policy/`, `final/eval/`, `tail.txt`, `log.txt` after a failure), `results/act-seedN.json`.
