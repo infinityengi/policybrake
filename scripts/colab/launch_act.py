@@ -133,7 +133,7 @@ class Run:
                 colab("new", "-s", self.name, *gpu)
                 break
             except CommandFailed as e:
-                if "HTTP 503" not in str(e) or n == self.a.tries:
+                if not re.search("HTTP 503|Allocation refused", str(e)) or n == self.a.tries:
                     raise
                 say(f"try {n}/{self.a.tries}: no machine free")
                 time.sleep(self.a.retry_s)
@@ -275,7 +275,7 @@ def parse(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[str]]
     p.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
     p.add_argument("--max-hours", type=float, default=4.4, help="VM time for this seed, all VMs together")
     p.add_argument("--max-vms", type=int, default=4)
-    p.add_argument("--tries", type=int, default=60)
+    p.add_argument("--tries", type=int, default=120)
     p.add_argument("--retry-s", type=float, default=300)
     p.add_argument("--poll-s", type=float, default=120)
     return p.parse_known_args(argv)

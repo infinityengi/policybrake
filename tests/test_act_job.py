@@ -65,6 +65,7 @@ if cmd == "usage":
 if cmd == "new":
     n = tmp / "news"; n.write_text(n.read_text() + "x" if n.exists() else "x")
     if n.read_text() == "x": print("Backend returned HTTP 503 while allocating L4."); sys.exit(1)
+    if n.read_text() == "xx": print("[colab] Allocation refused (precondition failed)."); sys.exit(1)
     vm.mkdir(); sessions.parent.mkdir(parents=True, exist_ok=True)
     sessions.write_text(json.dumps({{args[1]: {{"endpoint": "ep"}}}})); sys.exit()
 if cmd == "stop": kill(); sys.exit()
