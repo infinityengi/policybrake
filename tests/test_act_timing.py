@@ -46,4 +46,20 @@ def test_run_reports_failure_and_time_limit():
 
 
 def test_nothing_is_pushed_to_the_hub():
-    assert "--policy.push_to_hub=false" in act.train_command("o", 10, 5, 8, 2)
+    assert "--policy.push_to_hub=false" in act.train_command("o", 10, 5, 8, 2, "cuda")
+
+
+def test_install_uses_python_312_and_wheels_only():
+    venv, install = act.install_commands("cuda")[1:]
+    assert venv[venv.index("--python") + 1] == "3.12"
+    assert install[install.index("--only-binary") + 1] == ":all:"
+    assert install[install.index("--torch-backend") + 1] == "cu130"
+    assert act.train_command("o", 10, 5, 8, 2, "cuda")[0].startswith(str(act.VENV))
+
+
+def test_run_clears_colab_python_settings(monkeypatch, capfd):
+    monkeypatch.setenv("PYTHONPATH", "/env/python")
+    monkeypatch.setenv("MPLBACKEND", "module://inline")
+    code = "import os; print('leaked', [k for k in ('PYTHONPATH', 'MPLBACKEND') if k in os.environ])"
+    act.run([sys.executable, "-c", code], 30)
+    assert "leaked []" in capfd.readouterr().out

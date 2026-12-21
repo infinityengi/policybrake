@@ -9,7 +9,7 @@ SRC = Path(__file__).parents[1] / "scripts" / "colab" / "run_timing.sh"
 NO_GPU = "echo '[colab] Backend returned HTTP 503 while allocating L4.'; exit 1"
 
 
-def launch(tmp_path, run_body, balance="376.78"):
+def launch(tmp_path, run_body, balance="376.78", args=()):
     """Run a copy of the launcher against a fake `colab` command; return the process and launch count."""
     script = tmp_path / "scripts" / "colab" / "run_timing.sh"
     script.parent.mkdir(parents=True)
@@ -24,7 +24,7 @@ def launch(tmp_path, run_body, balance="376.78"):
     )
     fake.chmod(0o755)
     env = {**os.environ, "PATH": f"{fake.parent}:{os.environ['PATH']}", "TRIES": "3", "RETRY_S": "0"}
-    proc = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True, timeout=30)
+    proc = subprocess.run(["bash", str(script), *args], env=env, capture_output=True, text=True, timeout=30)
     runs = tmp_path / "runs"
     return proc, len(runs.read_text().split()) if runs.exists() else 0
 
@@ -47,3 +47,19 @@ def test_refuses_to_run_on_a_low_balance(tmp_path):
     proc, runs = launch(tmp_path, "exit 0", balance="60.00")
     assert proc.returncode != 0
     assert runs == 0
+
+
+def test_failed_result_is_not_tracked(tmp_path):
+    proc, _ = launch(tmp_path, 'echo \'RESULT_JSON {"error": "x"}\'; exit 1')
+    assert proc.returncode != 0
+    assert (tmp_path / ".local" / "colab" / "last-result.json").exists()
+    assert not (tmp_path / "results" / "act-timing.json").exists()
+
+
+def test_rehearsal_asks_for_no_gpu(tmp_path):
+    body = f'echo "$@" > {tmp_path}/args; echo \'RESULT_JSON {{"s_per_step": 0.1}}\''
+    proc, _ = launch(tmp_path, body, args=["rehearse"])
+    assert proc.returncode == 0
+    sent = (tmp_path / "args").read_text()
+    assert "--gpu" not in sent and "--device cpu" in sent
+    assert not (tmp_path / "results" / "act-timing.json").exists()

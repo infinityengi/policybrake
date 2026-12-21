@@ -8,7 +8,6 @@ Every stage has a time limit. The last line is `RESULT_JSON {...}`.
 import argparse
 import json
 import os
-import platform
 import re
 import statistics
 import subprocess
@@ -22,6 +21,11 @@ DATASET = "lerobot/aloha_sim_transfer_cube_human"
 DATASET_REVISION = "v3.0"
 TASK = "AlohaTransferCube-v0"
 FULL_STEPS = 100_000
+# Colab runs Python 3.13, but labmaze (needed by the ALOHA simulator) has wheels only up to 3.12.
+UV = "uv==0.14.0"
+PYTHON = "3.12"
+PACKAGES_AS_OF = "2026-12-21"
+VENV = Path("/content/venv")
 STEP_LINE = re.compile(r"\bstep:\S+.*\bupdt_s:")
 
 
@@ -38,13 +42,26 @@ def project_cost(s_per_step: float, steps: int, units_per_hour: float) -> dict:
     return {"steps": steps, "hours": round(hours, 2), "units": round(hours * units_per_hour, 1)}
 
 
-def train_command(out: str, steps: int, log_freq: int, batch: int, workers: int) -> list[str]:
+def install_commands(device: str) -> list[list[str]]:
+    """Build a Python 3.12 environment from ready-made wheels only, as of a fixed date."""
+    backend = "cu130" if device == "cuda" else "cpu"
+    uv = [sys.executable, "-m", "uv"]
+    python = str(VENV / "bin" / "python")
     return [
-        "lerobot-train",
+        [sys.executable, "-m", "pip", "install", "-q", UV],
+        [*uv, "venv", "--clear", "--python", PYTHON, str(VENV)],
+        [*uv, "pip", "install", "--python", python, "--only-binary", ":all:", "--torch-backend", backend]
+        + ["--exclude-newer", PACKAGES_AS_OF, LEROBOT],
+    ]
+
+
+def train_command(out: str, steps: int, log_freq: int, batch: int, workers: int, device: str) -> list[str]:
+    return [
+        str(VENV / "bin" / "lerobot-train"),
         f"--dataset.repo_id={DATASET}",
         f"--dataset.revision={DATASET_REVISION}",
         "--policy.type=act",
-        "--policy.device=cuda",
+        f"--policy.device={device}",
         "--policy.push_to_hub=false",
         f"--output_dir={out}",
         "--job_name=act_timing",
@@ -59,11 +76,11 @@ def train_command(out: str, steps: int, log_freq: int, batch: int, workers: int)
     ]
 
 
-def eval_command(policy: str, out: str, episodes: int, batch: int) -> list[str]:
+def eval_command(policy: str, out: str, episodes: int, batch: int, device: str) -> list[str]:
     return [
-        "lerobot-eval",
+        str(VENV / "bin" / "lerobot-eval"),
         f"--policy.path={policy}",
-        "--policy.device=cuda",
+        f"--policy.device={device}",
         "--env.type=aloha",
         f"--env.task={TASK}",
         f"--eval.n_episodes={episodes}",
@@ -77,7 +94,9 @@ def run(cmd: list[str], limit_s: float, stamps: list[float] | None = None) -> fl
     """Run a command, echo its output, collect step-line times, and kill it at the time limit."""
     print("RUN", " ".join(cmd), flush=True)
     start = time.monotonic()
-    env = {**os.environ, "MUJOCO_GL": "egl", "PYTHONUNBUFFERED": "1", "COLUMNS": "400"}
+    # Colab's own Python path and notebook plotting backend must not leak into the 3.12 environment.
+    clean = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "MPLBACKEND")}
+    env = {**clean, "MUJOCO_GL": "egl", "PYTHONUNBUFFERED": "1", "COLUMNS": "400"}
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
     killed = threading.Event()
 
@@ -104,12 +123,15 @@ def run(cmd: list[str], limit_s: float, stamps: list[float] | None = None) -> fl
 
 def host_block() -> dict:
     query = ["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"]
-    gpu = subprocess.run(query, capture_output=True, text=True).stdout.strip()
+    try:
+        gpu = subprocess.run(query, capture_output=True, text=True).stdout.strip() or None
+    except FileNotFoundError:
+        gpu = None
     return {
         "machine": "colab",
         "gpu": gpu,
         "cpu_logical": os.cpu_count(),
-        "python": platform.python_version(),
+        "python": PYTHON,
     }
 
 
@@ -119,27 +141,28 @@ def main(argv: list[str]) -> int:
     p.add_argument("--log-freq", type=int, default=100)
     p.add_argument("--batch", type=int, default=8)
     p.add_argument("--episodes", type=int, default=10)
+    p.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
     p.add_argument("--units-per-hour", type=float, default=2.73)
     a = p.parse_args(argv)
 
     result: dict = {"host": host_block(), "lerobot": LEROBOT, "dataset": f"{DATASET}@{DATASET_REVISION}"}
-    result["batch"] = a.batch
+    result |= {"batch": a.batch, "device": a.device}
     print("HOST", json.dumps(result["host"]), flush=True)
     out = Path("/content/act_timing")
     status = 1
     try:
-        pip = [sys.executable, "-m", "pip", "install", "--progress-bar", "off", LEROBOT]
-        result["install_s"] = round(run(pip, 900), 1)
+        result["install_s"] = round(sum(run(c, 900) for c in install_commands(a.device)), 1)
         stamps: list[float] = []
         workers = min(8, os.cpu_count() or 2)
-        cmd = train_command(str(out / "train"), a.steps, a.log_freq, a.batch, workers)
+        cmd = train_command(str(out / "train"), a.steps, a.log_freq, a.batch, workers, a.device)
         result["train_wall_s"] = round(run(cmd, 1800, stamps), 1)
         result["s_per_step"] = round(seconds_per_step(stamps, a.log_freq), 4)
         result["full_run"] = project_cost(result["s_per_step"], FULL_STEPS, a.units_per_hour)
         policy = out / "train" / "checkpoints" / "last" / "pretrained_model"
         result["checkpoint_mb"] = round(sum(f.stat().st_size for f in policy.rglob("*") if f.is_file()) / 1e6)
-        wall = run(eval_command(str(policy), str(out / "eval"), a.episodes, 5), 900)
-        result["eval"] = {"episodes": a.episodes, "wall_s": round(wall, 1), "batch": 5}
+        eval_batch = min(5, a.episodes)
+        wall = run(eval_command(str(policy), str(out / "eval"), a.episodes, eval_batch, a.device), 900)
+        result["eval"] = {"episodes": a.episodes, "wall_s": round(wall, 1), "batch": eval_batch}
         status = 0
     except SystemExit as e:
         result["error"] = str(e)

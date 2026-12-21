@@ -1,9 +1,18 @@
 #!/usr/bin/env bash
-# Run act_timing.py on a fresh Colab L4, then always release the VM. Spends compute units.
+# Run act_timing.py on a fresh Colab VM, then always release the VM. Spends compute units.
+# First argument "rehearse": a tiny run on a CPU machine, to catch install and simulator errors cheaply.
 # Limits: 75 minutes of wall time here, plus a limit per stage inside the script.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 MIN_BALANCE=${MIN_BALANCE:-90}
+GPU=(--gpu L4)
+OUT=results/act-timing.json
+if [ "${1:-}" = rehearse ]; then
+  shift
+  GPU=()
+  OUT=.local/colab/rehearsal.json
+  set -- --device cpu --steps 6 --log-freq 1 --batch 2 --episodes 1 "$@"
+fi
 TRIES=${TRIES:-24}      # 24 tries, 5 minutes apart: about 2.5 hours of waiting
 RETRY_S=${RETRY_S:-300}
 S=pb-timing
@@ -19,10 +28,10 @@ trap 'colab stop -s "$S" >/dev/null 2>&1 || true' EXIT
 echo "balance before: $before, log: $LOG"
 for ((try = 1; try <= TRIES; try++)); do
   rc=0
-  timeout 75m colab run --gpu L4 -s "$S" --timeout 900 scripts/colab/act_timing.py "$@" >"$LOG" 2>&1 || rc=$?
+  timeout 75m colab run "${GPU[@]}" -s "$S" --timeout 900 scripts/colab/act_timing.py "$@" >"$LOG" 2>&1 || rc=$?
   # Retry only when no GPU was assigned. Any other failure may have spent units, so stop there.
   if [ "$rc" -eq 0 ] || ! grep -q "HTTP 503 while allocating" "$LOG"; then break; fi
-  echo "$(date +%T) try $try/$TRIES: no L4 free"
+  echo "$(date +%T) try $try/$TRIES: no machine free"
   if [ "$try" -lt "$TRIES" ]; then sleep "$RETRY_S"; fi
 done
 colab stop -s "$S" >/dev/null 2>&1 || true
@@ -34,5 +43,8 @@ printf '%s' "$line" | python3 -c '
 import json, sys
 r = json.load(sys.stdin)
 r["units_before"], r["units_after"] = float(sys.argv[1]), float(sys.argv[2])
-print(json.dumps(r, indent=2))' "$before" "$after" | tee results/act-timing.json
+print(json.dumps(r, indent=2))' "$before" "$after" > .local/colab/last-result.json
+cat .local/colab/last-result.json
+# Keep a failed run out of the tracked results.
+if [ "$rc" -eq 0 ]; then cp .local/colab/last-result.json "$OUT"; fi
 exit "$rc"

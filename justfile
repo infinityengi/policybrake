@@ -3,6 +3,10 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 
 # project-specific recipes go above the kit block
 
+# tiny CPU run on Colab to catch install and simulator errors before using a GPU
+colab-rehearse:
+    scripts/colab/run_timing.sh rehearse
+
 # time ACT on a Colab L4 (spends about 1-3 compute units)
 colab-timing *ARGS:
     scripts/colab/run_timing.sh {{ARGS}}

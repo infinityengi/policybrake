@@ -1,7 +1,7 @@
 # Handoff (updated 2026-12-21, by Claude Code)
 
 - **Objective:** M0, measure what ACT training and simulator evaluation cost on a Colab L4.
-- **Current state:** first launch got HTTP 503 (no L4 free, 0 units spent). The launcher now retries every 5 minutes, 24 tries.
+- **Current state:** an L4 was assigned at about 16:45 on try 9, but `labmaze` has no Python 3.13 wheel, so the install failed (0 units shown). The job now builds a Python 3.12 environment. A CPU rehearsal runs first, then the L4 run.
 - **Branch / HEAD / dirty:** main / see `git log -1` / see `git status`. No GitHub remote yet; creating one needs Om's OK.
 - **Verified facts:** Colab balance was 376.78 units before the job. Log pattern checked against LeRobot 0.7.1 source.
 - **Done this session:** project-os baseline, `docs/SPEC.md`, `docs/PLAN.md`, `scripts/colab/`, 7 tests.
