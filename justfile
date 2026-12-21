@@ -36,7 +36,7 @@ check:
 test:
     uv run ruff check .
     uv run ruff format --check .
-    uv run pytest -q -n 4 --dist worksteal
+    uv run pytest -q -n 4 --maxschedchunk 1
 
 # run the project
 run:
