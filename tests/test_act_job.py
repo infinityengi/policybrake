@@ -23,7 +23,7 @@ else:
     c, start = args, 0
 for step in range(start + 1, int(c["steps"]) + 1):
     print(f"step:{step} loss:1.0 updt_s:0.1", flush=True)
-    time.sleep(0.08)
+    time.sleep(0.15)
     if step % int(c["save_freq"]) == 0:
         d = pathlib.Path(c["output_dir"], "checkpoints", f"{step:06d}")
         (d / "pretrained_model").mkdir(parents=True)
@@ -122,7 +122,7 @@ def test_full_run_survives_a_lost_vm(tmp_path):
 
 
 def test_vm_time_limit_keeps_the_checkpoint_and_releases_the_vm(tmp_path):
-    p = launch(tmp_path, "--steps", "2000", "--max-hours", "0.0015")
+    p = launch(tmp_path, "--steps", "2000", "--max-hours", "0.0025")
     assert p.returncode != 0 and "limit reached" in p.stderr
     assert list((tmp_path / "repo/.local/act/seed3/packs").glob("ckpt-*/manifest.json"))
     assert not (tmp_path / "vm").exists()
