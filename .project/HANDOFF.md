@@ -11,6 +11,8 @@
 - **VM losses, 21 Dec:** seed 0 lost VM 1 in an internet outage (19:57-20:28, restart from 0) and VM 2 at 21:43
   (resumes from step 20,000). Cause not known (see RUNBOOK); the launcher now holds a live connection open.
   Limits: `--max-hours` 5.4 for seed 0, 3.9 for seeds 1 and 2, together at most 36 units.
+- **Running (22:40, 21 Dec):** seed 1 on the only GPU Colab allows; a queue then runs seed 0 (resume) and seed 2.
+  Logs: `.local/act/seedN.log`; exit codes in `.local/act/seedN.exit`.
 - **EXACT next action:** see which of `results/act-seed{0,1,2}.json` exist. For a missing one, check `colab sessions`
   and `.local/act/seedN/`, then run `just act-train N` again; it attaches or resumes. Then pool the successes
   with exact binomial intervals and write them into `docs/PLAN.md`.
