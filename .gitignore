@@ -1,0 +1,53 @@
+# kit:start gitignore
+# local workspace
+.local/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+credentials*.json
+
+# python / node / build
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+dist/
+build/
+build-*/
+coverage/
+htmlcov/
+
+# tool caches and big generated output (keep graphify-out/GRAPH_REPORT.md tracked)
+.cache/
+.graphify/
+graphify-out/graph.json
+graphify-out/*.html
+.codebase-memory/
+
+# models, data, robotics
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.engine
+*.h5
+*.parquet
+*.bag
+*.db3
+*.mcap
+*.pcd
+*.ply
+
+# os / editor / windows downloads
+.DS_Store
+Thumbs.db
+*.swp
+*:Zone.Identifier
+# kit:end gitignore

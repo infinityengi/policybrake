@@ -1,0 +1,153 @@
+"""Time a short ACT training run and a short simulator evaluation on a Colab GPU.
+
+Runs on the VM through `scripts/colab/run_timing.sh`. Standard library only, so the laptop can test it.
+It measures cost, not quality: a policy trained for this few steps is expected to fail the task.
+Every stage has a time limit. The last line is `RESULT_JSON {...}`.
+"""
+
+import argparse
+import json
+import os
+import platform
+import re
+import statistics
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+LEROBOT = "lerobot[training,aloha]==0.7.1"
+DATASET = "lerobot/aloha_sim_transfer_cube_human"
+DATASET_REVISION = "v3.0"
+TASK = "AlohaTransferCube-v0"
+FULL_STEPS = 100_000
+STEP_LINE = re.compile(r"\bstep:\S+.*\bupdt_s:")
+
+
+def seconds_per_step(stamps: list[float], log_freq: int, skip: int = 2) -> float:
+    """Median seconds per step from the times of the log lines, ignoring the first `skip` intervals."""
+    gaps = [b - a for a, b in zip(stamps, stamps[1:], strict=False)][skip:]
+    if not gaps:
+        raise ValueError(f"need more than {skip + 1} log lines, got {len(stamps)}")
+    return statistics.median(gaps) / log_freq
+
+
+def project_cost(s_per_step: float, steps: int, units_per_hour: float) -> dict:
+    hours = s_per_step * steps / 3600
+    return {"steps": steps, "hours": round(hours, 2), "units": round(hours * units_per_hour, 1)}
+
+
+def train_command(out: str, steps: int, log_freq: int, batch: int, workers: int) -> list[str]:
+    return [
+        "lerobot-train",
+        f"--dataset.repo_id={DATASET}",
+        f"--dataset.revision={DATASET_REVISION}",
+        "--policy.type=act",
+        "--policy.device=cuda",
+        "--policy.push_to_hub=false",
+        f"--output_dir={out}",
+        "--job_name=act_timing",
+        "--seed=0",
+        f"--steps={steps}",
+        f"--batch_size={batch}",
+        f"--num_workers={workers}",
+        f"--log_freq={log_freq}",
+        "--env_eval_freq=0",
+        f"--save_freq={steps}",
+        "--trackio.enable=false",
+    ]
+
+
+def eval_command(policy: str, out: str, episodes: int, batch: int) -> list[str]:
+    return [
+        "lerobot-eval",
+        f"--policy.path={policy}",
+        "--policy.device=cuda",
+        "--env.type=aloha",
+        f"--env.task={TASK}",
+        f"--eval.n_episodes={episodes}",
+        f"--eval.batch_size={batch}",
+        f"--output_dir={out}",
+        "--seed=1000",
+    ]
+
+
+def run(cmd: list[str], limit_s: float, stamps: list[float] | None = None) -> float:
+    """Run a command, echo its output, collect step-line times, and kill it at the time limit."""
+    print("RUN", " ".join(cmd), flush=True)
+    start = time.monotonic()
+    env = {**os.environ, "MUJOCO_GL": "egl", "PYTHONUNBUFFERED": "1", "COLUMNS": "400"}
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+    killed = threading.Event()
+
+    def stop():
+        killed.set()
+        proc.kill()
+
+    timer = threading.Timer(limit_s, stop)
+    timer.start()
+    try:
+        for line in proc.stdout:
+            if stamps is not None and STEP_LINE.search(line):
+                stamps.append(time.monotonic())
+            print(line, end="", flush=True)
+        code = proc.wait()
+    finally:
+        timer.cancel()
+    if killed.is_set():
+        raise SystemExit(f"stopped at the {limit_s:.0f} s limit: {cmd[0]}")
+    if code != 0:
+        raise SystemExit(f"{cmd[0]} exited with {code}")
+    return time.monotonic() - start
+
+
+def host_block() -> dict:
+    query = ["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"]
+    gpu = subprocess.run(query, capture_output=True, text=True).stdout.strip()
+    return {
+        "machine": "colab",
+        "gpu": gpu,
+        "cpu_logical": os.cpu_count(),
+        "python": platform.python_version(),
+    }
+
+
+def main(argv: list[str]) -> int:
+    p = argparse.ArgumentParser()
+    p.add_argument("--steps", type=int, default=1500)
+    p.add_argument("--log-freq", type=int, default=100)
+    p.add_argument("--batch", type=int, default=8)
+    p.add_argument("--episodes", type=int, default=10)
+    p.add_argument("--units-per-hour", type=float, default=2.73)
+    a = p.parse_args(argv)
+
+    result: dict = {"host": host_block(), "lerobot": LEROBOT, "dataset": f"{DATASET}@{DATASET_REVISION}"}
+    result["batch"] = a.batch
+    print("HOST", json.dumps(result["host"]), flush=True)
+    out = Path("/content/act_timing")
+    status = 1
+    try:
+        pip = [sys.executable, "-m", "pip", "install", "--progress-bar", "off", LEROBOT]
+        result["install_s"] = round(run(pip, 900), 1)
+        stamps: list[float] = []
+        workers = min(8, os.cpu_count() or 2)
+        cmd = train_command(str(out / "train"), a.steps, a.log_freq, a.batch, workers)
+        result["train_wall_s"] = round(run(cmd, 1800, stamps), 1)
+        result["s_per_step"] = round(seconds_per_step(stamps, a.log_freq), 4)
+        result["full_run"] = project_cost(result["s_per_step"], FULL_STEPS, a.units_per_hour)
+        policy = out / "train" / "checkpoints" / "last" / "pretrained_model"
+        result["checkpoint_mb"] = round(sum(f.stat().st_size for f in policy.rglob("*") if f.is_file()) / 1e6)
+        wall = run(eval_command(str(policy), str(out / "eval"), a.episodes, 5), 900)
+        result["eval"] = {"episodes": a.episodes, "wall_s": round(wall, 1), "batch": 5}
+        status = 0
+    except SystemExit as e:
+        result["error"] = str(e)
+    print("RESULT_JSON", json.dumps(result), flush=True)
+    return status
+
+
+if __name__ == "__main__":
+    code = main(sys.argv[1:])
+    if code:
+        raise SystemExit(code)
