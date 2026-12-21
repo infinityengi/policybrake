@@ -137,9 +137,11 @@ class Run:
                 colab("new", "-s", self.name, *gpu)
                 break
             except CommandFailed as e:
-                if not re.search("HTTP 503|Allocation refused", str(e)) or n == self.a.tries:
+                # Nothing is assigned when this fails, so waiting costs nothing. Network failures count too.
+                if n == self.a.tries:
                     raise
-                say(f"try {n}/{self.a.tries}: no machine free")
+                busy = re.search("HTTP 503|Allocation refused", str(e))
+                say(f"try {n}/{self.a.tries}:", "no machine free" if busy else str(e)[-160:])
                 time.sleep(self.a.retry_s)
         # The endpoint lets us release the VM even if the CLI forgets the session name.
         self.state["endpoint"] = (self.session() or {}).get("endpoint")
