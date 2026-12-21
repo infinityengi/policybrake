@@ -10,5 +10,27 @@
 | M5 | Report and 60-90 s video | linked from the README | 31 Mar 2027 |
 
 ## Colab budget
-Balance before M0: 376.78 units. Keep a 90 unit reserve and stop launching below it.
-Estimates are replaced by `results/act-timing.json` after M0.
+Balance after M0: 376.45 units. Keep a 90 unit reserve and stop launching below it.
+
+Measured on a Colab L4, 21 Dec 2026 (`results/act-timing.json`):
+
+| Quantity | Value |
+|---|---|
+| ACT training step, batch 8 | 0.119 s |
+| ACT, 100,000 steps | 3.3 h, about 9 units |
+| Simulator evaluation, 5 episodes at once | 29.8 s per episode, about 2.3 units per 100 episodes |
+| GPU memory in training | 2.1 GB |
+
+Unit costs use 2.73 units per hour, measured in an earlier project. The balance here fell by only 0.32 units.
+
+Projected from these (estimates):
+
+| Work | Hours | Units |
+|---|---|---|
+| M1: 3 ACT runs | 9.9 | 27 |
+| M1: 150 nominal episodes | 1.2 | 3 |
+| Four-way comparison, per policy: 9 conditions x 4 versions x 50 episodes | 15 | 41 |
+
+- Evaluation costs more than training here. Before M2, time it with more episodes at once and on CPU machines (CLAIX).
+- Diffusion policy and SmolVLA are not timed yet. Time each one before its first full run.
+- The alarm and the filter add time per step that is not in these numbers.

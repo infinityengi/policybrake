@@ -2,6 +2,12 @@
 
 Newest first. Context → decision → alternatives → consequences, 5–10 lines each.
 
+## 2026-12-21: Python 3.12 environment on Colab, CPU rehearsal before GPU jobs
+- Context: Colab runs Python 3.13; `labmaze` has wheels only up to 3.12, so the first L4 run failed at install.
+- Decision: build a 3.12 environment with a pinned `uv`, wheels only, packages as of 2026-12-21; rehearse on CPU.
+- Alternatives: build `labmaze` from source; drop the ALOHA simulator.
+- Consequences: about 30 s of extra setup; install errors cost about 0.01 units and no GPU wait.
+
 ## 2026-12-21: ALOHA cube transfer in MuJoCo with LeRobot 0.7.1
 - Context: first policy and task, trained on Colab; the laptop has a 4 GB GPU and little free disk.
 - Decision: ACT on `AlohaTransferCube-v0`, LeRobot installed on the GPU host only, version pinned.
