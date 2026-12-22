@@ -1,7 +1,7 @@
-# Status (2026-12-21)
+# Status (2026-12-22)
 
 - **Goal:** measure whether alarms and safety filters make learned arm policies safer in closed loop
-- **Phase:** M0 done (repo, checks, Colab timing). M1 not started
+- **Phase:** M1 done: ACT baseline 107/150 nominal successes (71.3%, 95% interval 63.4-78.4%)
 - **Health:** `just check` green, `just health` see output
 - **Blockers:** none
-- **Next milestone:** M1, ACT baseline with 3 seeds (10 Jan 2027)
+- **Next milestone:** M2, diffusion policy and shifts (31 Jan 2027). Needs timing first and a new Colab approval

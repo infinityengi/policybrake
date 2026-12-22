@@ -9,8 +9,24 @@
 | M4 | SmolVLA (first to drop), ONNX/TensorRT export check | same behaviour before and after export | 15 Mar 2027 |
 | M5 | Report and 60-90 s video | linked from the README | 31 Mar 2027 |
 
+## M1 result (measured, 22 Dec 2026)
+ACT, protocol in `docs/SPEC.md`: 100,000 steps, batch 8, final checkpoint, 50 nominal episodes per seed on
+simulator seeds 1000-1049. Intervals are exact (Clopper-Pearson) 95% intervals. Files: `results/act-seed{0,1,2}.json`.
+
+| Seed | Successes | Rate | 95% interval |
+|---|---|---|---|
+| 0 | 33/50 | 66.0% | 51.2-78.8% |
+| 1 | 38/50 | 76.0% | 61.8-86.9% |
+| 2 | 36/50 | 72.0% | 57.5-83.8% |
+| Pooled | 107/150 | 71.3% | 63.4-78.4% |
+
+- The seed-to-seed spread fits episode noise alone; the pooled interval treats the 150 episodes as one sample.
+- The same 50 simulator seeds were used for every training seed, so per-episode results can be paired later.
+- Seed 0 resumed from its step-20,000 checkpoint after VM losses; seeds 1 and 2 ran on one VM each.
+- Cost: 12.5 VM hours, 34.1 units (376.43 to 342.35), within the approved ceiling of about 36.
+
 ## Colab budget
-Balance after M0: 376.45 units. Keep a 90 unit reserve and stop launching below it.
+Balance after M0: 376.45 units. After M1: 342.35 units. Keep a 90 unit reserve and stop launching below it.
 
 Measured on a Colab L4, 21 Dec 2026 (`results/act-timing.json`):
 
