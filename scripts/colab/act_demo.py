@@ -25,7 +25,8 @@ def main(argv: list[str] | None = None) -> int:
         subprocess.run(cmd, check=True)
     out = ROOT / "out"
     cmd = act.eval_command(str(ROOT / "policy"), str(out), a.episodes, a.episodes, a.device)
-    subprocess.run(cmd, check=True)  # lerobot-eval renders up to 10 episodes to mp4
+    # act.run sets MUJOCO_GL=egl, which the simulator needs to render; lerobot-eval saves up to 10 mp4s
+    act.run(cmd, 3600)
     with tarfile.open(ROOT / "demo.tar", "w") as tar:
         tar.add(out, arcname="demo")
     print("DEMO_DONE", sum(1 for _ in out.rglob("*.mp4")), "videos")

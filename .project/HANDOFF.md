@@ -5,11 +5,11 @@
 - **Next objective:** M2, diffusion policy and shifts (see `docs/PLAN.md`).
 - **Branch / HEAD / dirty:** main. Uncommitted: new README, `docs/assets/m1_success.svg`,
   `scripts/plot_results.py` + test, `scripts/colab/act_demo.py`, `scripts/colab/run_demo.sh`,
-  `.github/workflows/ci.yml`, justfile `act-demo`/`run`, CHANGELOG, RUNBOOK. No GitHub remote yet.
+  `.github/workflows/ci.yml`, justfile `act-demo`/`run`, CHANGELOG, RUNBOOK. Remote: github.com/infinityengi/policybrake (public).
 - **Verified facts:** ACT pooled 107/150 (71.3%, exact 95% interval 63.4-78.4%); per seed 33, 38, 36 of 50.
   Published references: ACT paper 50%, LeRobot release model 83% (one seed, 80k checkpoint). No retraining:
   the protocol forbids picking checkpoints by success. Balance 342.35 units. Policies in `.local/act/seedN/policy/`.
-- **In progress:** `just act-demo 1` (Colab CPU, about 0.05 units) records 4 episodes, seeds 1000-1003.
+- **Done:** demo GIF `docs/assets/demo.gif` from `just act-demo 1` (Colab CPU, about 0.05 units) records 4 episodes, seeds 1000-1003.
   Log `.local/demo-seed1.log`; videos land in `.local/demo/seed1/demo/videos/`. If it failed, run it again.
 
 ## Steps left to publish (in order)
@@ -17,7 +17,7 @@
    if there is one, one failure. Save as `docs/assets/demo.gif`. Read `eval_info.json` for which succeeded.
 2. Replace `<!-- DEMO -->` in README with the GIF and a one-line caption (success/failure, simulator seed).
 3. `unset PYTHONPATH; just check` must pass. Then commit (repo identity, no AI trailers).
-4. Drop the line "No GitHub remote yet" here, then:
+4. Done 22 Dec:
    `gh repo create infinityengi/policybrake --public --source . --push --description "Do failure alarms and safety filters make learned robot policies safer? Closed-loop study on ALOHA sim with LeRobot."`
    Add topics: robotics, imitation-learning, lerobot, safety, mujoco, act, conformal-prediction.
 5. Check the CI run on GitHub goes green; fix it if not.

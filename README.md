@@ -12,7 +12,10 @@ conditions they were not trained on, and compares four versions of each policy i
 unprotected, alarm only, safety filter only, and both. Every number is reported as counts with exact
 binomial intervals, on seeds fixed before the runs.
 
-<!-- DEMO -->
+<p align="center"><img src="docs/assets/demo.gif" alt="ACT policy rollouts: one success, one failure" width="720"></p>
+<p align="center"><sub>Trained ACT policy (seed 1), real closed-loop rollouts. Left: the cube is handed over.
+Right: the hand-over fails and the cube drops. Failures like this one are what the alarm and filter target.
+Outcomes match the GPU evaluation episode for episode.</sub></p>
 
 ## Status
 
