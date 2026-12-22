@@ -92,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     p.add_argument("--episodes", type=int, default=50)
-    p.add_argument("--batch", type=int, default=25)
+    p.add_argument("--batch", type=int, default=10)  # M1 evaluated 10 at a time; 25 changed 1 of 50 episodes
     p.add_argument("--device", default="cuda")
     p.add_argument("--wait-s", type=float, default=2400)  # one policy upload over a slow link
     a = p.parse_args(argv)
