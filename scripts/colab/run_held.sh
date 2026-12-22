@@ -3,13 +3,16 @@
 # Usage: scripts/colab/run_held.sh [--cpu] [SEEDS...] (default seeds 0 1 2, on an L4).
 # The job runs detached on the VM; this script only uploads, polls and downloads, and retries through
 # network failures (VPN changes, Wi-Fi drops). Hard cap: MAX_HOURS of VM time (default 1.6).
+# GPU_TYPES lists accelerators to try in order (default L4). A machine whose measured rate is above
+# MAX_RATE units/h is released at once and that type is not tried again; the time cap then shrinks so
+# rate x hours stays within BUDGET units.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
-GPU=(--gpu "${GPU_TYPE:-L4}"); DEVICE=cuda; JOBARGS=()
-if [ "${1:-}" = --cpu ]; then shift; GPU=(); DEVICE=cpu; JOBARGS=(--episodes 2 --batch 2 --wait-s 1500); fi
+read -r -a GPUS <<<"${GPU_TYPES:-${GPU_TYPE:-L4}}"; DEVICE=cuda; JOBARGS=()
+if [ "${1:-}" = --cpu ]; then shift; GPUS=(cpu); DEVICE=cpu; JOBARGS=(--episodes 2 --batch 2 --wait-s 1500); fi
 [ -n "${BATCH:-}" ] && JOBARGS+=(--batch "$BATCH")  # T4 VMs have ~13 GB RAM: 25 simulators get OOM-killed
 SEEDS=("${@:-0 1 2}"); read -r -a SEEDS <<<"${SEEDS[*]}"
-MAX_HOURS=${MAX_HOURS:-1.6}
+MAX_HOURS=${MAX_HOURS:-1.6}; MAX_RATE=${MAX_RATE:-3.5}; BUDGET=${BUDGET:-3.5}
 S=pb-held
 OUT=.local/held; mkdir -p "$OUT"
 say() { echo "$(date +%T) $*"; }
@@ -20,10 +23,28 @@ before=$(retry balance)
 awk -v b="$before" 'BEGIN{exit !(b>90)}' || { echo "balance '$before' is at or below 90" >&2; exit 1; }
 say "balance $before, seeds ${SEEDS[*]}, device $DEVICE, cap ${MAX_HOURS} h"
 
-for try in $(seq 1 36); do  # a free machine: up to 3 hours of waiting
-  if colab new -s "$S" "${GPU[@]}" >"$OUT/new.log" 2>&1; then break; fi
-  say "try $try: no machine ($(tail -c 120 "$OUT/new.log" | tr '\n' ' '))"; sleep "${NEW_RETRY_S:-300}"
+rate_now() { colab usage 2>/dev/null | sed -n 's/^Usage rate: \([0-9.]*\).*/\1/p'; }
+got=""
+for try in $(seq 1 "${NEW_TRIES:-36}"); do  # a free machine: default up to about 3 hours of waiting
+  for g in "${GPUS[@]}"; do
+    flag=(--gpu "$g"); [ "$g" = cpu ] && flag=()
+    colab new -s "$S" "${flag[@]}" >"$OUT/new.log" 2>&1 || continue
+    rate=$(retry rate_now)
+    if [ "$g" != cpu ] && ! awk -v r="$rate" -v m="$MAX_RATE" 'BEGIN{exit !(r>0 && r<=m)}'; then
+      colab stop -s "$S" >/dev/null 2>&1 || true
+      say "$g costs '${rate}' units/h, above $MAX_RATE: released, not trying $g again"
+      read -r -a GPUS <<<"$(printf '%s ' "${GPUS[@]}" | sed "s/\b$g\b//")"; continue
+    fi
+    got=$g; break
+  done
+  [ -n "$got" ] && break
+  [ ${#GPUS[@]} -eq 0 ] && { echo "every GPU type was above the rate cap" >&2; exit 1; }
+  say "try $try: no machine among ${GPUS[*]} ($(tail -c 120 "$OUT/new.log" | tr '\n' ' '))"; sleep "${NEW_RETRY_S:-300}"
 done
+if [ -n "$got" ] && [ "$got" != cpu ]; then
+  MAX_HOURS=$(awk -v h="$MAX_HOURS" -v b="$BUDGET" -v r="$rate" 'BEGIN{c=b/r; printf "%.2f", (c<h?c:h)}')
+  say "got $got at $rate units/h, cap now $MAX_HOURS h (budget $BUDGET units)"
+fi
 colab sessions 2>/dev/null | grep -q "\[$S\]" || { echo "no machine" >&2; exit 1; }
 trap 'colab stop -s "$S" >/dev/null 2>&1 || true' EXIT
 start=$(date +%s)

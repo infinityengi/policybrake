@@ -34,8 +34,15 @@ import os, pathlib, shutil, subprocess, sys
 tmp = pathlib.Path({tmp!r}); vm = tmp / "vm"
 cmd, args = sys.argv[1], sys.argv[2:]
 local = lambda p: pathlib.Path(p.replace("/content", str(vm)))
-if cmd == "usage": print("Current balance: 300.0 compute units"); sys.exit()
-if cmd == "new": vm.mkdir(exist_ok=True); (tmp / "live").touch(); sys.exit()
+rates = dict(kv.split("=") for kv in os.environ.get("FAKE_RATES", "L4=2.7").split(","))
+if cmd == "usage":
+    gpu = (tmp / "gpu").read_text() if (tmp / "live").exists() else ""
+    print("Current balance: 300.0 compute units")
+    print(f"Usage rate: {{rates.get(gpu, '0.00')}}/hr"); sys.exit()
+if cmd == "new":
+    gpu = args[args.index("--gpu") + 1] if "--gpu" in args else "cpu"
+    if gpu in os.environ.get("FAKE_BUSY", "").split(): print("no machine for this runtime"); sys.exit(1)
+    vm.mkdir(exist_ok=True); (tmp / "live").touch(); (tmp / "gpu").write_text(gpu); sys.exit()
 if cmd == "stop": (tmp / "live").unlink(missing_ok=True); (tmp / "stopped").touch(); sys.exit()
 if cmd == "sessions": print("[pb-held] ep" if (tmp / "live").exists() else "none"); sys.exit()
 if cmd == "exec":
@@ -96,3 +103,11 @@ def test_corrupt_upload_stops_before_any_evaluation(tmp_path):
     assert "checksum mismatch" in p.stdout
     assert (tmp_path / "stopped").exists()
     assert not (tmp_path / "repo/results/act-held-seed1.json").exists()
+
+
+def test_expensive_gpu_is_released_and_cheaper_one_used(tmp_path):
+    p = launch(tmp_path, GPU_TYPES="H100 A100 L4", FAKE_RATES="L4=2.7,A100=12.0", FAKE_BUSY="H100")
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert "A100 costs '12.0' units/h, above 3.5: released" in p.stdout
+    assert "got L4 at 2.7 units/h, cap now 1.30 h" in p.stdout
+    assert (tmp_path / "repo/results/act-held-seed1.json").exists()

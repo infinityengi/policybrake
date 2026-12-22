@@ -2,6 +2,8 @@
 
 ## Now: held-transfer re-scoring of the three M1 policies (approved by Om 22 Dec, about 3 units)
 
+> **22 Dec 16:55, watcher running.** Om: CLAIX busy (keep it in PLAN), watch Colab for L4 or better. `.local/held-watch.sh` (detached, no AI tokens) runs `GPU_TYPES="L4 G4" MAX_RATE=5 BUDGET=3.5 NEW_TRIES=65 scripts/colab/run_held.sh 0 1 2`: up to ~12 h of asking; a machine above 5 units/h is released and that type dropped; the time cap shrinks to BUDGET/rate. Verdict line `watch run exit N` in `.local/held-chain.log`; results land in `results/act-held-seed*.json`. Then: verify standard_successes == M1 per episode, compute held CP intervals, update README/PLAN/CHANGELOG.
+
 > **22 Dec 16:45, held re-scoring stopped, no results.** Spent 1.27 units (342.35 -> 341.08) on held attempts. L4 never free 13:23-15:38. T4 tries: (1) batch 25 OOM-killed at env start; (2) batch 10 hung in install, machine lost; (3) batch 10 OOM-killed at rollout step ~348/400 of the first batch after 23 min (~4 s/step: the T4 VM has 2 vCPUs, sim is CPU-bound; frames kept for videos + held episodes run the full 400 steps). **T4 cannot do this job** (150 eps would take ~6-7 h). Next: run on CLAIX/workstation CPUs (no Colab cost), or an L4 with `--eval.max_episodes_rendered=0`. Logs: `.local/held-t4-try*.log`, `.local/held/job.log`.
 
 > **22 Dec 15:08 update:** no L4 free from 13:23 to 15:08 (0 units spent). Om: retry L4 until 15:38, else T4. `.local/held-fallback.sh` (detached) does this: kills the L4 retry loop, switches `run_held.sh` to `GPU_TYPE` (default L4; uncommitted edit), moves the old log to `.local/held-l4-attempt.log`, runs `GPU_TYPE=T4 scripts/colab/run_held.sh 0 1 2`. Verdicts in `.local/held-chain.log`.

@@ -27,6 +27,13 @@ simulator seeds 1000-1049. Intervals are exact (Clopper-Pearson) 95% intervals. 
   It is lenient; a stricter held-transfer metric is added from M2 on (see SPEC).
 - Cost: 12.5 VM hours, 34.1 units (376.43 to 342.35), within the approved ceiling of about 36.
 
+## Held-transfer re-scoring of M1 (open)
+
+Not done yet; no held-transfer number exists. Colab attempts on 22 Dec spent 1.27 units with no result: no L4 was free, and a T4 VM is too small (2 vCPUs, about 4 s per simulation step for 10 environments, out of memory before the first batch ended).
+
+- Now: a watcher on the laptop keeps asking Colab for an L4 (or a G4), refuses any machine above 5 units/h and caps the run at 3.5 units.
+- Later, once CLAIX is free: run the same job on CLAIX CPU nodes (no Colab cost; the simulation is CPU-bound). CLAIX is also where M2 evaluation is planned to move.
+
 ## Colab budget
 Balance after M0: 376.45 units. After M1: 342.35 units. Keep a 90 unit reserve and stop launching below it.
 
