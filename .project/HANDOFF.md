@@ -6,9 +6,10 @@
 - Code: `scripts/colab/held_eval.py` (VM, patches gym-aloha via a .pth file; standard success still comes from
   `max_rewards == 4`, which must match `results/act-seedN.json` episode for episode) and
   `scripts/colab/run_held.sh` (laptop; detached job, retries through VPN drops, cap MAX_HOURS=1.6).
-- State at 12:30: CPU rehearsal running (VM `pb-held`, CPU). A detached chain `.local/held-chain.sh`
-  waits for it, checks it, and only then starts the L4 run; its verdict is in `.local/held-chain.log`.
-  Uploads take about 18 min per policy over the RWTH VPN.
+- State at 13:30: first rehearsal failed (a part lost in a VPN drop; `colab exec` hid the error). Fixed: parts
+  are checked and re-sent, steps print markers that are checked; covered by `tests/test_run_held.py`.
+  A detached chain `.local/held-chain.sh` now runs the CPU rehearsal, then the L4 run only if it passed.
+  Verdicts in `.local/held-chain.log`. Uploads take about 18 min per policy over the RWTH VPN.
 - To resume: read `.local/held-chain.log` and the tail of `.local/held.log`; `colab sessions` shows `pb-held`
   while it runs. If the L4 run died, just run `scripts/colab/run_held.sh` again (about 3 units, needs the
   approval above, which covers one full run). Check standard successes match `results/act-seedN.json`.

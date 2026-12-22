@@ -94,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--episodes", type=int, default=50)
     p.add_argument("--batch", type=int, default=25)
     p.add_argument("--device", default="cuda")
-    p.add_argument("--wait-s", type=float, default=3600)
+    p.add_argument("--wait-s", type=float, default=2400)  # one policy upload over a slow link
     a = p.parse_args(argv)
     out = ROOT / "out"
     out.mkdir(parents=True, exist_ok=True)
