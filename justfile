@@ -21,6 +21,10 @@ act-train SEED *ARGS:
     systemd-inhibit --what=sleep:idle --mode=block --who=policybrake --why="ACT training" \
         python3 scripts/colab/launch_act.py --seed {{SEED}} {{ARGS}}
 
+# record demo videos of a trained policy on a Colab CPU machine (a few hundredths of a unit)
+act-demo SEED EPISODES="4":
+    scripts/colab/run_demo.sh {{SEED}} {{EPISODES}}
+
 # kit:start justfile
 # install hooks and project deps
 setup:
@@ -40,7 +44,7 @@ test:
 
 # run the project
 run:
-    @echo "nothing to run yet"
+    python3 scripts/plot_results.py
 
 # read-only health report (PROJECT_OS section 15)
 health:

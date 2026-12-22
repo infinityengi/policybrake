@@ -25,6 +25,11 @@ Machine-wide procedures: ~/workspace-kit/runbooks/ (link, don't copy).
 - Output: `.local/act/seedN/` (`policy/`, `final/eval/`, `tail.txt`, `log.txt` after a failure), `results/act-seedN.json`.
 - After an interrupted run, check `colab sessions` for `pb-act-sN`. An open session keeps spending units.
 
+## Demo videos (`just act-demo SEED`)
+- Uploads `.local/act/seedN/policy` to a Colab CPU machine in 8 MB parts, runs 4 episodes on seeds 1000-1003
+  and downloads the mp4s to `.local/demo/seedN/demo/`. The machine is released on exit.
+- The Colab contents API does not create folders: the script makes them with `colab exec` first.
+
 ## Restore
 - clone the kit → `~/workspace-kit/scripts/kit-install.sh` → clone this repo → `just setup` → `just check`
 - `.local/` items worth keeping: `act/seed*/policy/` (trained policies, about 200 MB each)

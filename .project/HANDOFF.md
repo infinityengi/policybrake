@@ -1,17 +1,35 @@
-# Handoff (updated 2026-12-22, by Claude Code)
+# Handoff (updated 2026-12-22 10:55, by Claude Code)
 
-- **Objective:** M2, diffusion policy and distribution shifts.
-- **Current state:** M1 is done. Results and costs are in `docs/PLAN.md` ("M1 result").
-- **Branch / HEAD / dirty:** main / see `git log -1` / clean. No GitHub remote yet; creating one needs Om's OK.
+- **Objective now:** publish this repo on GitHub as `infinityengi/policybrake` (public), with a demo GIF.
+  Om asked for this on 22 Dec ("publish it in github ... professional and presentable").
+- **Next objective:** M2, diffusion policy and shifts (see `docs/PLAN.md`).
+- **Branch / HEAD / dirty:** main. Uncommitted: new README, `docs/assets/m1_success.svg`,
+  `scripts/plot_results.py` + test, `scripts/colab/act_demo.py`, `scripts/colab/run_demo.sh`,
+  `.github/workflows/ci.yml`, justfile `act-demo`/`run`, CHANGELOG, RUNBOOK. No GitHub remote yet.
 - **Verified facts:** ACT pooled 107/150 (71.3%, exact 95% interval 63.4-78.4%); per seed 33, 38, 36 of 50.
-  Balance 342.35 units. Trained policies are in `.local/act/seedN/policy/` (not tracked).
-- **Colab approval:** the 21 Dec approval (three ACT runs) is used up: 34.1 units. Any new run needs Om's OK
-  with a stated cost first.
+  Published references: ACT paper 50%, LeRobot release model 83% (one seed, 80k checkpoint). No retraining:
+  the protocol forbids picking checkpoints by success. Balance 342.35 units. Policies in `.local/act/seedN/policy/`.
+- **In progress:** `just act-demo 1` (Colab CPU, about 0.05 units) records 4 episodes, seeds 1000-1003.
+  Log `.local/demo-seed1.log`; videos land in `.local/demo/seed1/demo/videos/`. If it failed, run it again.
+
+## Steps left to publish (in order)
+1. Turn the mp4s into a GIF under 5 MB (ffmpeg palette, about 10 fps, 480 px wide): one success and,
+   if there is one, one failure. Save as `docs/assets/demo.gif`. Read `eval_info.json` for which succeeded.
+2. Replace `<!-- DEMO -->` in README with the GIF and a one-line caption (success/failure, simulator seed).
+3. `unset PYTHONPATH; just check` must pass. Then commit (repo identity, no AI trailers).
+4. Drop the line "No GitHub remote yet" here, then:
+   `gh repo create infinityengi/policybrake --public --source . --push --description "Do failure alarms and safety filters make learned robot policies safer? Closed-loop study on ALOHA sim with LeRobot."`
+   Add topics: robotics, imitation-learning, lerobot, safety, mujoco, act, conformal-prediction.
+5. Check the CI run on GitHub goes green; fix it if not.
+
+- **Colab approval:** the 21 Dec approval (three ACT runs) is used up: 34.1 units. The demo run is the
+  only spend since (a few hundredths of a unit). Anything bigger needs Om's OK with a stated cost first.
 - **Colab limits learned:** one GPU VM per account at a time (412 on a second); VMs can be lost for unknown
-  reasons; checkpoints are 620 MB and download at about 1 MB/s. See RUNBOOK.
-- **EXACT next action:** time the diffusion policy (a short run like `act_timing.py`), estimate M2 cost, ask Om.
-  Also time evaluation with more parallel episodes or on CPU, since evaluation costs more than training.
-- **Commands to resume:** `just check`, `colab sessions`, `colab usage`
-- **Don't repeat:** Colab's Python 3.13 cannot install `labmaze`; use the Python 3.12 environment in `act_timing.py`.
-  A sourced ROS shell breaks pytest: `unset PYTHONPATH` first.
+  reasons; checkpoints are 620 MB at about 1 MB/s; the contents API does not create folders. See RUNBOOK.
+- **Then (M2):** time the diffusion policy with a short run, move evaluation to a cheaper machine
+  (workstation or CLAIX CPUs), estimate M2 cost, ask Om.
+- **Commands to resume:** `just check`, `colab sessions`, `colab usage`, `just run` (results table + figure)
+- **Don't repeat:** Colab's Python 3.13 cannot install `labmaze`; use the Python 3.12 environment in
+  `act_timing.py`. A sourced ROS shell breaks pytest: `unset PYTHONPATH` first. The RWTH VPN has caused DNS
+  outages that killed Colab connections.
 - **Don't touch:** the M1 protocol in `docs/SPEC.md`; never tune on test seeds (3000+).
