@@ -5,8 +5,8 @@ When a learned policy meets conditions it was not trained on, do a calibrated fa
 safety filter reduce unsafe events, and what do they cost in task success and false stops?
 
 ## Why
-Failure detectors for imitation policies already exist (FAIL-Detect, arXiv:2503.08558; SafeContract,
-arXiv:2605.28726) and are mostly scored on detection quality. This project measures what happens to the
+Failure detectors for imitation policies already exist (FAIL-Detect, Xu et al., RSS 2025, arXiv:2503.08558;
+the SafeContract monitoring toolkit used by Gupta, arXiv:2605.28726) and are mostly scored on detection quality. This project measures what happens to the
 robot when the alarm and the filter are allowed to act. Check the literature again before claiming novelty.
 
 ## Task and policies
@@ -36,6 +36,12 @@ Cube friction, cube mass, camera pose, and action delay. Levels are fixed before
 - These simulator seeds are for the baseline only. Calibration uses 2000 and up, the protected test 3000 and up.
 
 ## Metrics
+Success definitions (added 22 Dec 2026, before any M2 run; M1 used the standard rule only):
+- Standard: gym-aloha reward 4 at any step, i.e. the left gripper touches the cube while the cube is off the
+  table. The environment ends the episode there. Reported for comparability with published numbers.
+- Held transfer: the left gripper touches the cube, the right gripper does not, and the cube is off the table,
+  for 50 consecutive steps (1 s). Needs episodes that continue past the first reward-4 step.
+
 Task success, episodes with a safety violation, false-stop rate on episodes V0 would have finished,
 alarm lead time, and added time per control step. Report counts with exact binomial intervals.
 Versions run on identical seeds and are compared in pairs.

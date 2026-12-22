@@ -23,6 +23,8 @@ simulator seeds 1000-1049. Intervals are exact (Clopper-Pearson) 95% intervals. 
 - The seed-to-seed spread fits episode noise alone; the pooled interval treats the 150 episodes as one sample.
 - The same 50 simulator seeds were used for every training seed, so per-episode results can be paired later.
 - Seed 0 resumed from its step-20,000 checkpoint after VM losses; seeds 1 and 2 ran on one VM each.
+- Success is gym-aloha's standard rule (left gripper touches the cube off the table; the episode ends there).
+  It is lenient; a stricter held-transfer metric is added from M2 on (see SPEC).
 - Cost: 12.5 VM hours, 34.1 units (376.43 to 342.35), within the approved ceiling of about 36.
 
 ## Colab budget

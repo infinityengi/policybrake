@@ -10,12 +10,13 @@
 policybrake trains imitation-learning policies on a simulated bimanual arm task, pushes them into
 conditions they were not trained on, and compares four versions of each policy in closed loop:
 unprotected, alarm only, safety filter only, and both. Every number is reported as counts with exact
-binomial intervals, on seeds fixed before the runs.
+binomial intervals [8], on seeds fixed before the runs.
 
 <p align="center"><img src="docs/assets/demo.gif" alt="ACT policy rollouts: one success, one failure" width="720"></p>
-<p align="center"><sub>Trained ACT policy (seed 1), real closed-loop rollouts. Left: the cube is handed over.
-Right: the hand-over fails and the cube drops. Failures like this one are what the alarm and filter target.
-Outcomes match the GPU evaluation episode for episode.</sub></p>
+<p align="center"><sub>Trained ACT policy (seed 1), closed-loop rollouts. Left: the right arm lifts the cube and the left
+gripper closes on it; the simulator scores a success at the first contact and ends the episode, so the clip
+holds the last frame. Right: the hand-over fails and the cube drops. Outcomes match the GPU evaluation episode
+for episode. See <a href="#what-counts-as-success">what counts as success</a>.</sub></p>
 
 ## Status
 
@@ -30,7 +31,7 @@ Outcomes match the GPU evaluation episode for episode.</sub></p>
 
 ## Result so far: ACT baseline (M1)
 
-ALOHA cube transfer in MuJoCo, trained on the 50 human demonstrations of
+ALOHA cube transfer in MuJoCo [7] (gym-aloha [4]), trained on the 50 human demonstrations of
 `lerobot/aloha_sim_transfer_cube_human`. LeRobot 0.7.1 defaults, batch 8, 100,000 steps. Only the final
 checkpoint is scored (no checkpoint picked by success), on simulator seeds 1000-1049 for every training seed.
 The protocol was [written down before any result](docs/SPEC.md#m1-baseline-protocol-fixed-on-21-dec-2026-before-any-baseline-result).
@@ -46,17 +47,30 @@ The protocol was [written down before any result](docs/SPEC.md#m1-baseline-proto
 
 How this compares with published numbers for the same task and data:
 
-- The [ACT paper](https://arxiv.org/abs/2304.13705) reports 50% for human demonstrations.
-- The [LeRobot release model](https://huggingface.co/lerobot/act_aloha_sim_transfer_cube_human) reports 83%
-  (one training seed, checkpoint at 80k steps, 500 episodes), and 68% for a model from the original ACT code.
-- This baseline sits between them. The spread across seeds (66-76%) is about what 50 episodes of noise
+- The ACT paper [1] reports 50% transfer success for human demonstrations (3 seeds, 50 evaluations each),
+  and 86% with scripted demonstrations.
+- The LeRobot release model [3] reports 83% (one training seed, checkpoint at 80k steps, 500 episodes),
+  and 68% for a model trained with the original ACT code and evaluated in LeRobot.
+- This baseline sits between them, but the comparison is loose: training code, checkpoint choice and
+  possibly the success check differ between the three. The spread across seeds (66-76%) is about what 50 episodes of noise
   alone would give, which is why one seed is not enough to quote a single number.
+
+### What counts as success
+
+The numbers above use the simulator's own success rule (gym-aloha [4], `TransferCubeTask.get_reward`):
+reward 4, "successful transfer", is the first step where the **left gripper finger touches the cube and the
+cube does not touch the table**. The environment ends the episode at that step, and LeRobot's evaluation
+counts an episode as a success if any step reached it [2]. The rule needs no firm grasp, and the right gripper
+may still be holding the cube, so it is lenient. The LeRobot model card makes the same remark [3].
+
+M1 keeps this standard rule so the result is comparable with published numbers. From M2 on, a stricter
+**held transfer** is reported next to it (defined in [docs/SPEC.md](docs/SPEC.md#metrics) before any M2 run).
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    subgraph sim["MuJoCo ALOHA simulator"]
+    subgraph sim["MuJoCo ALOHA simulator (gym-aloha)"]
         env["cube transfer<br/>14 joints, 1 camera"]
         shift["shifts: friction, mass,<br/>camera pose, action delay"]
     end
@@ -131,9 +145,28 @@ tests/           unit and end-to-end tests with a fake Colab VM
 Separate seeds for training (any), baseline (1000+), calibration (2000+) and the protected test (3000+).
 No tuning on test seeds. Negative results are reported. Simulation only, independent of any employer.
 
-## Related
+## Related work and references
 
-- [safefilter](https://github.com/infinityengi/safefilter): predictive safety filter, the basis for the second filter in M3.
-- Failure detection for imitation policies: FAIL-Detect (arXiv:2503.08558), SafeContract (arXiv:2605.28726).
+- [safefilter](https://github.com/infinityengi/safefilter): my predictive safety filter, the basis for the second
+  filter in M3.
+- Runtime failure detection for imitation policies: FAIL-Detect [5]; black-box action monitoring with
+  conformal calibration (the SafeContract toolkit) [6].
+
+1. T. Z. Zhao, V. Kumar, S. Levine, C. Finn. *Learning Fine-Grained Bimanual Manipulation with Low-Cost
+   Hardware.* arXiv:2304.13705, 2023. https://arxiv.org/abs/2304.13705 (ACT; simulation results in Table I.)
+2. LeRobot, Hugging Face. https://github.com/huggingface/lerobot (version 0.7.1; evaluation in
+   `src/lerobot/scripts/lerobot_eval.py`).
+3. LeRobot. Model card, `lerobot/act_aloha_sim_transfer_cube_human`.
+   https://huggingface.co/lerobot/act_aloha_sim_transfer_cube_human
+4. gym-aloha, Hugging Face. https://github.com/huggingface/gym-aloha (`gym_aloha/tasks/sim.py`, `gym_aloha/env.py`).
+   Dataset: https://huggingface.co/datasets/lerobot/aloha_sim_transfer_cube_human (50 human demonstrations).
+5. C. Xu, T. K. Nguyen, E. Dixon, C. Rodriguez, P. Miller, R. Lee, P. Shah, R. Ambrus, H. Nishimura, M. Itkina.
+   *Can We Detect Failures Without Failure Data? Uncertainty-Aware Runtime Failure Detection for Imitation
+   Learning Policies.* RSS 2025. arXiv:2503.08558. https://arxiv.org/abs/2503.08558
+6. K. Gupta. *How VLAs Fail Differently: Black-Box Action Monitoring Reveals Architecture-Specific Failure
+   Signatures.* ICRA 2026 workshop (non-archival). arXiv:2605.28726. https://arxiv.org/abs/2605.28726
+7. E. Todorov, T. Erez, Y. Tassa. *MuJoCo: A physics engine for model-based control.* IROS 2012.
+8. C. J. Clopper, E. S. Pearson. *The use of confidence or fiducial limits illustrated in the case of the
+   binomial.* Biometrika, 1934. (Exact intervals used throughout.)
 
 License: Apache-2.0.
