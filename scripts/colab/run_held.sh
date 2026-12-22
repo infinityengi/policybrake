@@ -5,8 +5,9 @@
 # network failures (VPN changes, Wi-Fi drops). Hard cap: MAX_HOURS of VM time (default 1.6).
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
-GPU=(--gpu L4); DEVICE=cuda; JOBARGS=()
+GPU=(--gpu "${GPU_TYPE:-L4}"); DEVICE=cuda; JOBARGS=()
 if [ "${1:-}" = --cpu ]; then shift; GPU=(); DEVICE=cpu; JOBARGS=(--episodes 2 --batch 2 --wait-s 1500); fi
+[ -n "${BATCH:-}" ] && JOBARGS+=(--batch "$BATCH")  # T4 VMs have ~13 GB RAM: 25 simulators get OOM-killed
 SEEDS=("${@:-0 1 2}"); read -r -a SEEDS <<<"${SEEDS[*]}"
 MAX_HOURS=${MAX_HOURS:-1.6}
 S=pb-held
@@ -85,6 +86,7 @@ while :; do
   hours=$(awk -v s="$start" -v n="$(date +%s)" 'BEGIN{printf "%.2f", (n-s)/3600}')
   if colab download -s "$S" /content/held/status.json "$OUT/status.json" >/dev/null 2>&1; then
     state=$(python3 -c "import json;print(json.load(open('$OUT/status.json'))['state'])")
+    colab download -s "$S" /content/held/job.log "$OUT/job.log" >/dev/null 2>&1 || true  # survives a lost machine
     for seed in $(python3 -c "import json;print(*json.load(open('$OUT/status.json'))['done'])"); do
       [ -f "results/act-held-seed$seed.json" ] || { [ "$DEVICE" = cpu ] && dest=$OUT/rehearse-seed$seed.json || dest=results/act-held-seed$seed.json
         colab download -s "$S" "/content/held/out/seed$seed.json" "$dest" >/dev/null 2>&1 && say "fetched seed $seed"; }

@@ -1,6 +1,10 @@
 # Handoff (updated 2026-12-22 12:30, by Claude Code)
 
 ## Now: held-transfer re-scoring of the three M1 policies (approved by Om 22 Dec, about 3 units)
+
+> **22 Dec 16:45, held re-scoring stopped, no results.** Spent 1.27 units (342.35 -> 341.08) on held attempts. L4 never free 13:23-15:38. T4 tries: (1) batch 25 OOM-killed at env start; (2) batch 10 hung in install, machine lost; (3) batch 10 OOM-killed at rollout step ~348/400 of the first batch after 23 min (~4 s/step: the T4 VM has 2 vCPUs, sim is CPU-bound; frames kept for videos + held episodes run the full 400 steps). **T4 cannot do this job** (150 eps would take ~6-7 h). Next: run on CLAIX/workstation CPUs (no Colab cost), or an L4 with `--eval.max_episodes_rendered=0`. Logs: `.local/held-t4-try*.log`, `.local/held/job.log`.
+
+> **22 Dec 15:08 update:** no L4 free from 13:23 to 15:08 (0 units spent). Om: retry L4 until 15:38, else T4. `.local/held-fallback.sh` (detached) does this: kills the L4 retry loop, switches `run_held.sh` to `GPU_TYPE` (default L4; uncommitted edit), moves the old log to `.local/held-l4-attempt.log`, runs `GPU_TYPE=T4 scripts/colab/run_held.sh 0 1 2`. Verdicts in `.local/held-chain.log`.
 - Why: gym-aloha scores success at first left-gripper contact and ends the episode (lenient). The stricter
   "held transfer" (left only, off the table, 50 steps) is defined in `docs/SPEC.md`.
 - Code: `scripts/colab/held_eval.py` (VM, patches gym-aloha via a .pth file; standard success still comes from
