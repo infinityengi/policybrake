@@ -6,6 +6,9 @@
 # GPU_TYPES lists accelerators to try in order (default L4). A machine whose measured rate is above
 # MAX_RATE units/h is released at once and that type is not tried again; the time cap then shrinks so
 # rate x hours stays within BUDGET units.
+# Bounded three ways, so a hung call, a dropped VPN or a dead laptop cannot leave a machine running:
+# every colab call has a time limit (CALL_S); a process on the VM releases the VM itself at the cap plus
+# GRACE_S (Colab's own runtime.unassign, no laptop needed); and a laptop watchdog stops it then too.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 read -r -a GPUS <<<"${GPU_TYPES:-${GPU_TYPE:-L4}}"; DEVICE=cuda; JOBARGS=()
@@ -16,6 +19,8 @@ MAX_HOURS=${MAX_HOURS:-1.6}; MAX_RATE=${MAX_RATE:-3.5}; BUDGET=${BUDGET:-3.5}
 S=pb-held
 OUT=.local/held; mkdir -p "$OUT"
 say() { echo "$(date +%T) $*"; }
+colab() { timeout -k 10 "${CALL_S:-300}" colab "$@"; }  # no call may hang (VPN drops, lost sockets)
+vmpy() { local out; out=$(colab exec -s "$S" 2>&1 <<<"$1") || return 1; echo "$out"; }
 retry() { for i in $(seq 1 "${TRIES:-12}"); do "$@" && return 0; sleep "${RETRY_S:-10}"; done; return 1; }
 balance() { colab usage 2>/dev/null | sed -n 's/^Current balance: \([0-9.]*\).*/\1/p'; }
 
@@ -46,9 +51,20 @@ if [ -n "$got" ] && [ "$got" != cpu ]; then
   say "got $got at $rate units/h, cap now $MAX_HOURS h (budget $BUDGET units)"
 fi
 colab sessions 2>/dev/null | grep -q "\[$S\]" || { echo "no machine" >&2; exit 1; }
-trap 'colab stop -s "$S" >/dev/null 2>&1 || true' EXIT
 start=$(date +%s)
-say "machine ready"
+life=$(awk -v h="$MAX_HOURS" -v g="${GRACE_S:-600}" 'BEGIN{printf "%d", h*3600+g}')
+# Laptop watchdog: stops the machine at the deadline even if this script hangs.
+setsid bash -c "sleep $((life + 60)); for i in 1 2 3 4 5 6 7 8 9 10; do
+  timeout 120 colab stop -s $S >/dev/null 2>&1 && exit; sleep 30; done" >/dev/null 2>&1 &
+dog=$!
+trap 'kill -- -$dog 2>/dev/null; kill $dog 2>/dev/null; colab stop -s "$S" >/dev/null 2>&1 || true' EXIT
+# VM watchdog: the machine releases itself at the deadline, even with the laptop off or offline.
+retry vmpy "import subprocess, sys
+code = 'import time; time.sleep($life); from google.colab import runtime; runtime.unassign()'
+subprocess.Popen([sys.executable, '-c', code], start_new_session=True,
+                 stdout=open('/content/watchdog.log', 'w'), stderr=subprocess.STDOUT)
+print('WATCHDOG_STARTED')" | grep -q WATCHDOG_STARTED || { say "could not start the VM watchdog, releasing"; exit 4; }
+say "machine ready, releases itself after $life s"
 
 mk="import os; [os.makedirs(f'/content/held/policy{s}/up', exist_ok=True) for s in (${SEEDS[*]/%/,})]"
 echo "$mk" | retry colab exec -s "$S" >/dev/null
@@ -63,7 +79,6 @@ PY
 say "job started"
 
 # colab exec exits 0 even when the Python code raises, so each step prints a marker that is checked here.
-vmpy() { local out; out=$(colab exec -s "$S" 2>&1 <<<"$1") || return 1; echo "$out"; }
 
 upload_policy() {  # SEED: upload in 8 MB parts, re-send missing or short parts, reassemble with a checksum
   local seed=$1 pol=.local/act/seed$1/policy up=$OUT/up$1 sum want have f

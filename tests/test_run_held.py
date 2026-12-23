@@ -45,8 +45,11 @@ if cmd == "new":
     vm.mkdir(exist_ok=True); (tmp / "live").touch(); (tmp / "gpu").write_text(gpu); sys.exit()
 if cmd == "stop": (tmp / "live").unlink(missing_ok=True); (tmp / "stopped").touch(); sys.exit()
 if cmd == "sessions": print("[pb-held] ep" if (tmp / "live").exists() else "none"); sys.exit()
+if cmd == os.environ.get("FAKE_HANG"): import time; time.sleep(600)
 if cmd == "exec":
     code = sys.stdin.read().replace("/content", str(vm))
+    if "runtime.unassign" in code:  # the VM watchdog: record it instead of sleeping for hours
+        (tmp / "watchdog").write_text(code); print("WATCHDOG_STARTED"); sys.exit(0)
     subprocess.run([sys.executable, "-c", code])
     sys.exit(0)  # the real CLI also exits 0 when the code raises
 if cmd == "upload":
@@ -95,6 +98,14 @@ def test_missing_part_is_sent_again_and_results_arrive(tmp_path):
     assert (result["n_held"], result["n_standard"]) == (1, 2)
     assert (tmp_path / "stopped").exists()
     assert (tmp_path / "vm/venv/lib/python3.12/site-packages/policybrake_held.pth").exists()
+    assert "time.sleep(5280)" in (tmp_path / "watchdog").read_text()  # 3.5 u / 2.7 u/h = 1.3 h, + 600 s
+
+
+def test_hung_call_is_cut_off_and_machine_released(tmp_path):
+    p = launch(tmp_path, FAKE_HANG="exec", CALL_S="2", TRIES="2")
+    assert p.returncode == 4, p.stdout + p.stderr
+    assert "could not start the VM watchdog" in p.stdout
+    assert (tmp_path / "stopped").exists()
 
 
 def test_corrupt_upload_stops_before_any_evaluation(tmp_path):
