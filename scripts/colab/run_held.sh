@@ -21,6 +21,8 @@ OUT=.local/held; mkdir -p "$OUT"
 say() { echo "$(date +%T) $*"; }
 colab() { timeout -k 10 "${CALL_S:-300}" colab "$@"; }  # no call may hang (VPN drops, lost sockets)
 vmpy() { local out; out=$(colab exec -s "$S" 2>&1 <<<"$1") || return 1; echo "$out"; }
+# MARKER CODE: resend the whole code until its output shows the marker (piped stdin is used up by try 1).
+vmok() { local i; for i in $(seq 1 "${TRIES:-12}"); do vmpy "$2" | grep -q "$1" && return 0; sleep "${RETRY_S:-10}"; done; return 1; }
 retry() { for i in $(seq 1 "${TRIES:-12}"); do "$@" && return 0; sleep "${RETRY_S:-10}"; done; return 1; }
 balance() { colab usage 2>/dev/null | sed -n 's/^Current balance: \([0-9.]*\).*/\1/p'; }
 
@@ -59,23 +61,23 @@ setsid bash -c "sleep $((life + 60)); for i in 1 2 3 4 5 6 7 8 9 10; do
 dog=$!
 trap 'kill -- -$dog 2>/dev/null; kill $dog 2>/dev/null; colab stop -s "$S" >/dev/null 2>&1 || true' EXIT
 # VM watchdog: the machine releases itself at the deadline, even with the laptop off or offline.
-retry vmpy "import subprocess, sys
+vmok WATCHDOG_STARTED "import subprocess, sys
 code = 'import time; time.sleep($life); from google.colab import runtime; runtime.unassign()'
 subprocess.Popen([sys.executable, '-c', code], start_new_session=True,
                  stdout=open('/content/watchdog.log', 'w'), stderr=subprocess.STDOUT)
-print('WATCHDOG_STARTED')" | grep -q WATCHDOG_STARTED || { say "could not start the VM watchdog, releasing"; exit 4; }
+print('WATCHDOG_STARTED')" || { say "could not start the VM watchdog, releasing"; exit 4; }
 say "machine ready, releases itself after $life s"
 
-mk="import os; [os.makedirs(f'/content/held/policy{s}/up', exist_ok=True) for s in (${SEEDS[*]/%/,})]"
-echo "$mk" | retry colab exec -s "$S" >/dev/null
+vmok DIRS_OK "import os; [os.makedirs(f'/content/held/policy{s}/up', exist_ok=True) for s in (${SEEDS[*]/%/,})]
+print('DIRS_OK')" || { say "could not create folders on the VM, releasing"; exit 3; }
 retry colab upload -s "$S" scripts/colab/act_timing.py /content/act_timing.py
 retry colab upload -s "$S" scripts/colab/held_eval.py /content/held_eval.py
-retry colab exec -s "$S" >/dev/null <<PY
-import subprocess, sys
-subprocess.Popen([sys.executable, "/content/held_eval.py", "--device", "$DEVICE", "--seeds", *"${SEEDS[*]}".split(),
-                  *"${JOBARGS[*]}".split()], cwd="/content", start_new_session=True,
-                 stdout=open("/content/held/job.log", "w"), stderr=subprocess.STDOUT)
-PY
+vmok JOB_STARTED "import os, subprocess, sys
+if not os.path.exists('/content/held/job.log'):  # safe to resend: starts the job only once
+    subprocess.Popen([sys.executable, '/content/held_eval.py', '--device', '$DEVICE', '--seeds', *'${SEEDS[*]}'.split(),
+                      *'${JOBARGS[*]}'.split()], cwd='/content', start_new_session=True,
+                     stdout=open('/content/held/job.log', 'w'), stderr=subprocess.STDOUT)
+print('JOB_STARTED')" || { say "could not start the job, releasing"; exit 3; }
 say "job started"
 
 # colab exec exits 0 even when the Python code raises, so each step prints a marker that is checked here.

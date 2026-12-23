@@ -48,6 +48,9 @@ if cmd == "sessions": print("[pb-held] ep" if (tmp / "live").exists() else "none
 if cmd == os.environ.get("FAKE_HANG"): import time; time.sleep(600)
 if cmd == "exec":
     code = sys.stdin.read().replace("/content", str(vm))
+    drop = os.environ.get("FAKE_DROP_ON")  # the first call with this text dies mid-way, as on a VPN drop
+    if drop and drop in code and not (tmp / "dropped").exists():
+        (tmp / "dropped").touch(); print("RuntimeError: Connection was lost."); sys.exit(1)
     if "runtime.unassign" in code:  # the VM watchdog: record it instead of sleeping for hours
         (tmp / "watchdog").write_text(code); print("WATCHDOG_STARTED"); sys.exit(0)
     subprocess.run([sys.executable, "-c", code])
@@ -121,4 +124,10 @@ def test_expensive_gpu_is_released_and_cheaper_one_used(tmp_path):
     assert p.returncode == 0, p.stdout + p.stderr
     assert "A100 costs '12.0' units/h, above 3.5: released" in p.stdout
     assert "got L4 at 2.7 units/h, cap now 1.30 h" in p.stdout
+    assert (tmp_path / "repo/results/act-held-seed1.json").exists()
+
+
+def test_dropped_call_is_resent_in_full(tmp_path):
+    p = launch(tmp_path, FAKE_DROP_ON="makedirs")
+    assert p.returncode == 0, p.stdout + p.stderr
     assert (tmp_path / "repo/results/act-held-seed1.json").exists()
