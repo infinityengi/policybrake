@@ -1,7 +1,9 @@
-# Handoff (updated 2026-12-22 12:30, by Claude Code)
+# Handoff (updated 2026-12-24 14:35, by Claude Code)
 
 ## Now: held-transfer re-scoring of the three M1 policies (approved by Om 22 Dec, about 3 units)
 
+> **24 Dec 14:35, seed 2 running (one bounded run, BUDGET 1.8, balance before 184.09).** Steps 1-3 below are done: batches are saved to `.local/held/partial/seed2.b{0..4}.json` as they finish (merge in `scripts/colab/held_parts.py`), and the watchdog dies with its run. Verdict: last line of `.local/held-chain.log`; log `.local/held.log`. If some batches are missing, running again does only those (needs Om's OK). When `results/act-held-seed2.json` exists: `just run` checks it against M1 and redraws the figure with a held series; then do step 4.
+>
 > **24 Dec, paused by Om before coding. Om approved "fix and rerun" (one more bounded seed-2 run, BUDGET 1.8, ~1.5 units; balance 184.09).** Nothing changed in code yet. To do, in order:
 > 1. `scripts/colab/held_eval.py`: run seed 2 as 5 separate `lerobot-eval` calls of 10 episodes, `--seed=1000+10*i` (act_timing.eval_command needs a seed argument), writing `out/seed{S}.b{i}.json` after each; merge into `out/seed{S}.json` at the end. Accept `--skip-batches` so a rerun does only the missing ones.
 > 2. `scripts/colab/run_held.sh` poll loop: download each finished batch file to `.local/held/partial/`; on start, pass the batches already on the laptop as `--skip-batches`; merge partials on the laptop into `results/act-held-seed2.json`.

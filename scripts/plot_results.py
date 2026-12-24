@@ -1,4 +1,4 @@
-"""Draw the M1 baseline figure (docs/assets/m1_success.svg) from results/act-seed*.json.
+"""Draw the M1 figure (docs/assets/m1_success.svg) from results/act-seed*.json and act-held-seed*.json.
 
 Standard library only. Intervals are exact Clopper-Pearson 95% intervals.
 """
@@ -46,8 +46,32 @@ def load(results: Path) -> list[tuple[str, int, int]]:
     return rows
 
 
-def svg(rows: list[tuple[str, int, int]]) -> str:
+def load_held(results: Path) -> list[tuple[str, int, int]]:
+    """Held-transfer counts per seed, with a pooled row once every baseline seed is re-scored."""
+    rows = []
+    for path in sorted(results.glob("act-held-seed*.json")):
+        held = json.loads(path.read_text())["held_successes"]
+        rows.append((f"seed {path.stem.removeprefix('act-held-seed')}", sum(held), len(held)))
+    if len(rows) == len(list(results.glob("act-seed*.json"))):
+        rows.append(("pooled", sum(r[1] for r in rows), sum(r[2] for r in rows)))
+    return rows
+
+
+def mismatches(results: Path) -> dict[int, list[int]]:
+    """Per training seed, the simulator seeds whose standard outcome differs between re-scoring and M1."""
+    out = {}
+    for path in sorted(results.glob("act-held-seed*.json")):
+        seed = int(path.stem.removeprefix("act-held-seed"))
+        rescored = json.loads(path.read_text())["standard_successes"]
+        m1 = json.loads((results / f"act-seed{seed}.json").read_text())["successes"]
+        out[seed] = [1000 + i for i, (a, b) in enumerate(zip(rescored, m1, strict=True)) if a != b]
+    return out
+
+
+def svg(rows: list[tuple[str, int, int]], held: list[tuple[str, int, int]] | None = None) -> str:
     w, h, left, right, top, bottom = 680, 330, 60, 200, 40, 50
+    if held:
+        w, h, bottom = 760, 350, 70
     plot_w, plot_h = w - left - right, h - top - bottom
 
     def y(pct: float) -> float:
@@ -71,30 +95,47 @@ def svg(rows: list[tuple[str, int, int]]) -> str:
         out.append(line(left, left + plot_w, yy, yy, 'stroke="#8c959f" stroke-dasharray="5 4"'))
         out.append(f'<text x="{left + plot_w + 10}" y="{yy + 4}" fill="#57606a">{label}</text>')
     step = plot_w / len(rows)
-    for i, (name, k, n) in enumerate(rows):
+    series = [(rows, "#0969da", "#54aeff", "standard success")]
+    if held:
+        series.append((held, "#bc4c00", "#fb8f44", "held transfer (1 s, left gripper only)"))
+        for (_, color, _, label), x in zip(series, (left, left + 150), strict=True):
+            out.append(f'<circle cx="{x + 6}" cy="{h - 8}" r="5" fill="{color}"/>')
+            out.append(f'<text x="{x + 16}" y="{h - 4}" fill="#1f2328">{label}</text>')
+    spread = 26 if held else 0
+    for s, (points, strong, light, _) in enumerate(series):
+        for i, (name, k, n) in enumerate(points):
+            x = left + step * (i + 0.5) + (2 * s - 1) * spread
+            lo, hi = clopper_pearson(k, n)
+            color = strong if name == "pooled" else light
+            bar = f'stroke="{color}" stroke-width="3"'
+            out.append(line(x, x, y(100 * hi), y(100 * lo), bar))
+            for v in (lo, hi):
+                out.append(line(x - 8, x + 8, y(100 * v), y(100 * v), bar))
+            out.append(f'<circle cx="{x}" cy="{y(100 * k / n)}" r="6" fill="{color}"/>')
+            size = ' font-size="11"' if held else ""
+            rate = f"{100 * k / n:.1f}%"
+            out.append(f'<text x="{x + 10}" y="{y(100 * k / n) + 4}" fill="#1f2328"{size}>{rate}</text>')
+            count = f'y="{top + plot_h + 36}" text-anchor="middle" fill="#57606a">{k}/{n}</text>'
+            out.append(f'<text x="{x}" {count}')
+    for i, (name, _, _) in enumerate(rows):
         x = left + step * (i + 0.5)
-        lo, hi = clopper_pearson(k, n)
-        color = "#0969da" if name == "pooled" else "#54aeff"
-        bar = f'stroke="{color}" stroke-width="3"'
-        out.append(line(x, x, y(100 * hi), y(100 * lo), bar))
-        for v in (lo, hi):
-            out.append(line(x - 8, x + 8, y(100 * v), y(100 * v), bar))
-        out.append(f'<circle cx="{x}" cy="{y(100 * k / n)}" r="6" fill="{color}"/>')
-        out.append(f'<text x="{x + 12}" y="{y(100 * k / n) + 4}" fill="#1f2328">{100 * k / n:.1f}%</text>')
         out.append(f'<text x="{x}" y="{top + plot_h + 20}" text-anchor="middle" fill="#1f2328">{name}</text>')
-        out.append(
-            f'<text x="{x}" y="{top + plot_h + 36}" text-anchor="middle" fill="#57606a">{k}/{n}</text>'
-        )
     out.append("</svg>")
     return "\n".join(out) + "\n"
 
 
 def main() -> int:
-    rows = load(ROOT / "results")
-    (ROOT / "docs" / "assets" / "m1_success.svg").write_text(svg(rows))
-    for name, k, n in rows:
-        lo, hi = clopper_pearson(k, n)
-        print(f"{name}: {k}/{n} = {100 * k / n:.1f}% [{100 * lo:.1f}, {100 * hi:.1f}]")
+    results = ROOT / "results"
+    rows, held = load(results), load_held(results)
+    complete = bool(held) and held[-1][0] == "pooled"
+    (ROOT / "docs" / "assets" / "m1_success.svg").write_text(svg(rows, held if complete else None))
+    for title, table in (("standard success", rows), ("held transfer", held)):
+        print(title)
+        for name, k, n in table:
+            lo, hi = clopper_pearson(k, n)
+            print(f"  {name}: {k}/{n} = {100 * k / n:.1f}% [{100 * lo:.1f}, {100 * hi:.1f}]")
+    for seed, differ in mismatches(results).items():
+        print(f"re-scoring vs M1, seed {seed}: {f'differs on {differ}' if differ else 'identical outcomes'}")
     return 0
 
 

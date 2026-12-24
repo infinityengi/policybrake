@@ -21,28 +21,28 @@
 <line x1="104.5" x2="120.5" y1="157.03659705318125" y2="157.03659705318125" stroke="#54aeff" stroke-width="3"/>
 <line x1="104.5" x2="120.5" y1="90.89313122449161" y2="90.89313122449161" stroke="#54aeff" stroke-width="3"/>
 <circle cx="112.5" cy="121.6" r="6" fill="#54aeff"/>
-<text x="124.5" y="125.6" fill="#1f2328">66.0%</text>
-<text x="112.5" y="300" text-anchor="middle" fill="#1f2328">seed 0</text>
+<text x="122.5" y="125.6" fill="#1f2328">66.0%</text>
 <text x="112.5" y="316" text-anchor="middle" fill="#57606a">33/50</text>
 <line x1="217.5" x2="217.5" y1="71.34637988738982" y2="131.6057795449692" stroke="#54aeff" stroke-width="3"/>
 <line x1="209.5" x2="225.5" y1="131.6057795449692" y2="131.6057795449692" stroke="#54aeff" stroke-width="3"/>
 <line x1="209.5" x2="225.5" y1="71.34637988738982" y2="71.34637988738982" stroke="#54aeff" stroke-width="3"/>
 <circle cx="217.5" cy="97.6" r="6" fill="#54aeff"/>
-<text x="229.5" y="101.6" fill="#1f2328">76.0%</text>
-<text x="217.5" y="300" text-anchor="middle" fill="#1f2328">seed 1</text>
+<text x="227.5" y="101.6" fill="#1f2328">76.0%</text>
 <text x="217.5" y="316" text-anchor="middle" fill="#57606a">38/50</text>
 <line x1="322.5" x2="322.5" y1="78.95454416972207" y2="141.9772856838661" stroke="#54aeff" stroke-width="3"/>
 <line x1="314.5" x2="330.5" y1="141.9772856838661" y2="141.9772856838661" stroke="#54aeff" stroke-width="3"/>
 <line x1="314.5" x2="330.5" y1="78.95454416972207" y2="78.95454416972207" stroke="#54aeff" stroke-width="3"/>
 <circle cx="322.5" cy="107.2" r="6" fill="#54aeff"/>
-<text x="334.5" y="111.2" fill="#1f2328">72.0%</text>
-<text x="322.5" y="300" text-anchor="middle" fill="#1f2328">seed 2</text>
+<text x="332.5" y="111.2" fill="#1f2328">72.0%</text>
 <text x="322.5" y="316" text-anchor="middle" fill="#57606a">36/50</text>
 <line x1="427.5" x2="427.5" y1="91.80670500393242" y2="127.86612743806819" stroke="#0969da" stroke-width="3"/>
 <line x1="419.5" x2="435.5" y1="127.86612743806819" y2="127.86612743806819" stroke="#0969da" stroke-width="3"/>
 <line x1="419.5" x2="435.5" y1="91.80670500393242" y2="91.80670500393242" stroke="#0969da" stroke-width="3"/>
 <circle cx="427.5" cy="108.80000000000001" r="6" fill="#0969da"/>
-<text x="439.5" y="112.80000000000001" fill="#1f2328">71.3%</text>
-<text x="427.5" y="300" text-anchor="middle" fill="#1f2328">pooled</text>
+<text x="437.5" y="112.80000000000001" fill="#1f2328">71.3%</text>
 <text x="427.5" y="316" text-anchor="middle" fill="#57606a">107/150</text>
+<text x="112.5" y="300" text-anchor="middle" fill="#1f2328">seed 0</text>
+<text x="217.5" y="300" text-anchor="middle" fill="#1f2328">seed 1</text>
+<text x="322.5" y="300" text-anchor="middle" fill="#1f2328">seed 2</text>
+<text x="427.5" y="300" text-anchor="middle" fill="#1f2328">pooled</text>
 </svg>
