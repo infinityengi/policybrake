@@ -2,6 +2,13 @@
 
 ## Now: held-transfer re-scoring of the three M1 policies (approved by Om 22 Dec, about 3 units)
 
+> **24 Dec, paused by Om before coding. Om approved "fix and rerun" (one more bounded seed-2 run, BUDGET 1.8, ~1.5 units; balance 184.09).** Nothing changed in code yet. To do, in order:
+> 1. `scripts/colab/held_eval.py`: run seed 2 as 5 separate `lerobot-eval` calls of 10 episodes, `--seed=1000+10*i` (act_timing.eval_command needs a seed argument), writing `out/seed{S}.b{i}.json` after each; merge into `out/seed{S}.json` at the end. Accept `--skip-batches` so a rerun does only the missing ones.
+> 2. `scripts/colab/run_held.sh` poll loop: download each finished batch file to `.local/held/partial/`; on start, pass the batches already on the laptop as `--skip-batches`; merge partials on the laptop into `results/act-held-seed2.json`.
+> 3. Watchdog leak: a laptop `colab stop -s pb-held` watchdog (started 19:40 23 Dec, `sleep 5340`, likely from `tests/test_run_held.py`) outlived its run; killed by hand. Make tests use a different session name or FAKE colab only on PATH for the watchdog, and make the EXIT trap reliably kill it; add a test that no watchdog survives.
+> 4. Check: per-batch standard successes must equal `results/act-seed2.json` on all 50 episodes (this also proves split batches reproduce M1), held ⊆ standard. Then README/PLAN/CHANGELOG, lint + tests, commit, push.
+> Run: `setsid nohup systemd-inhibit bash .local/held-watch.sh &` (seed 2, L4/G4, MAX_RATE 5, BUDGET 1.8). Confirm with `colab usage` that Active assignments is 0 afterwards.
+>
 > **23 Dec 20:45, seed 2 lost to preemption.** Bounded run got an L4 at 20:09 (2.73/h), ran 4 of 5 batches (running success 47.5%), then Colab took the machine at 20:43 with the last batch at step 291/400. No result: held_eval.py writes only at the end. Cost 1.37 units (balance 184.09, 0 assignments); seed-2 attempts so far 1.81 units. Next: save results per batch of 10 so a preemption keeps finished batches, then one more bounded run (~1.5 units) once Om says yes.
 >
 > **23 Dec 18:55, seed 2 relaunched, bounded.** Om OK. run_held.sh now: `timeout` on every colab call (CALL_S 300); a VM-side watchdog calls google.colab runtime.unassign() at cap+GRACE_S (tested on a CPU VM 23 Dec: released in 20 s, laptop not needed, cost ~0); a laptop watchdog stops it too. Watcher: `.local/held-watch.sh` (seed 2, BUDGET 2.0 -> 0.73 h on an L4, worst case ~2.5 units). Balance before: 185.90.
