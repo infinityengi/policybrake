@@ -26,7 +26,7 @@ S=${SESSION:-pb-held}; COLAB_BIN=$(type -P colab)
 mkdir -p "$PART"
 say() { echo "$(date +%T) $*"; }
 colab() { timeout -k 10 "${CALL_S:-300}" colab "$@"; }  # no call may hang (VPN drops, lost sockets)
-vmpy() { local out; out=$(colab exec -s "$S" 2>&1 <<<"$1") || return 1; echo "$out"; }
+vmpy() { local out; out=$(CALL_S=${EXEC_S:-90} colab exec -s "$S" 2>&1 <<<"$1") || return 1; echo "$out"; }
 # MARKER CODE: resend the whole code until its output shows the marker (piped stdin is used up by try 1).
 vmok() { local i; for i in $(seq 1 "${TRIES:-12}"); do vmpy "$2" | grep -q "$1" && return 0; sleep "${RETRY_S:-10}"; done; return 1; }
 retry() { for i in $(seq 1 "${TRIES:-12}"); do "$@" && return 0; sleep "${RETRY_S:-10}"; done; return 1; }
@@ -106,7 +106,7 @@ say "job started"
 # colab exec exits 0 even when the Python code raises, so each step prints a marker that is checked here.
 
 upload_policy() {  # SEED: upload in 8 MB parts, re-send missing or short parts, reassemble with a checksum
-  local seed=$1 pol=.local/act/seed$1/policy up=$OUT/up$1 sum want have f
+  local seed=$1 pol=.local/act/seed$1/policy up=$OUT/up$1 sum want have f out
   rm -rf "$up"; mkdir -p "$up"; split -b 8M -d -a 3 "$pol/model.safetensors" "$up/part-"
   sum=$(sha256sum "$pol/model.safetensors" | cut -c1-64)
   for f in "$pol"/*; do
@@ -124,16 +124,25 @@ for n in sorted(os.listdir(d)): print('PART', n, os.path.getsize(os.path.join(d,
     for f in $missing; do TRIES=6 retry colab upload -s "$S" "$up/$f" "/content/held/policy$seed/up/$f" >/dev/null; done
   done
   [ -z "$missing" ] || { say "policy $seed: parts still missing after 4 rounds"; return 1; }
-  vmpy "import hashlib, pathlib, shutil
+  # Safe to resend: a repeat after a lost answer finds READY and only confirms it.
+  out=$(retry vmpy "import hashlib, pathlib, shutil
 d = pathlib.Path('/content/held/policy$seed')
-data = b''.join(p.read_bytes() for p in sorted((d / 'up').glob('part-*')))
-if hashlib.sha256(data).hexdigest() == '$sum':
+done = (d / 'READY').exists()
+data = b'' if done else b''.join(p.read_bytes() for p in sorted((d / 'up').glob('part-*')))
+if done:
+    print('READY_OK')
+elif hashlib.sha256(data).hexdigest() == '$sum':
     (d / 'model.safetensors').write_bytes(data)
-    shutil.rmtree(d / 'up')
     (d / 'READY').touch()
+    shutil.rmtree(d / 'up')
     print('READY_OK')
 else:
-    print('CHECKSUM_BAD')" | grep -q READY_OK || { say "policy $seed: checksum mismatch"; return 1; }
+    print('CHECKSUM_BAD')")
+  case "$out" in
+    *READY_OK*) ;;
+    *CHECKSUM_BAD*) say "policy $seed: checksum mismatch"; return 1;;
+    *) say "policy $seed: no answer to the checksum step: $(tail -c 120 <<<"$out" | tr '\n' ' ')"; return 1;;
+  esac
   rm -rf "$up"
 }
 

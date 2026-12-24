@@ -1,7 +1,9 @@
-# Handoff (updated 2026-12-24 20:40, by Claude Code)
+# Handoff (updated 2026-12-24 21:05, by Claude Code)
 
 ## Now: held-transfer re-scoring of the three M1 policies (approved by Om 22 Dec, about 3 units)
 
+> **24 Dec 21:05, last batch failed in setup, no new episodes; needs Om's OK again.** L4 at 20:38, released 20:54, cost 0.69 units (183.06 -> 182.37), 0 assignments. All 25 policy parts arrived, then the VPN dropped the connection during the join/checksum call, which was not retried and was mislabelled "checksum mismatch". Fixed and tested: that step is resent safely, and VM calls are cut off after 90 s. The held connection was never reached, so it is still untested on a real VM. `.local/held-watch.sh` is ready as it is (BUDGET 0.8, batch 4 only).
+>
 > **24 Dec 20:40, seed 2: 4 of 5 batches saved, waiting for Om's OK for the last one (~0.5 units, cap 0.8).**
 > - The approved run got an L4 at 19:56 and lost it at 20:22, in batch 5. Cost 1.03 units (184.09 -> 183.06), 0 assignments after. Batches 0-3 are in `.local/held/partial/`: held 16/40, standard 28/40 (partial, do not report as a result).
 > - Likely cause: `run_held.sh` held no notebook connection; four held-run VMs were lost after 26-34 min, as on 21 Dec (RUNBOOK). It now holds one like `launch_act.py`; tested against the fake CLI only, not yet on a real VM.

@@ -11,6 +11,8 @@ import sys
 import time
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).parents[1]
 
 STUB = """
@@ -63,7 +65,10 @@ if cmd == "exec":
     code = sys.stdin.read().replace("/content", str(vm))
     drop = os.environ.get("FAKE_DROP_ON")  # the first call with this text dies mid-way, as on a VPN drop
     if drop and drop in code and not (tmp / "dropped").exists():
-        (tmp / "dropped").touch(); print("RuntimeError: Connection was lost."); sys.exit(1)
+        (tmp / "dropped").touch()
+        if os.environ.get("FAKE_DROP_ANSWER"):  # the code ran, only its answer got lost
+            subprocess.run([sys.executable, "-c", code], stdout=subprocess.DEVNULL)
+        print("RuntimeError: Connection was lost."); sys.exit(1)
     if "HOLD_CONNECTION" in code:  # stays open until killed; the first one can be made to drop
         with open(tmp / "holds", "a") as f: f.write(f"{{os.getpid()}} ")
         if os.environ.get("FAKE_DROP_HOLD") and len((tmp / "holds").read_text().split()) == 1: sys.exit(1)
@@ -155,7 +160,7 @@ def test_missing_part_is_sent_again_and_results_arrive(tmp_path):
 
 
 def test_hung_call_is_cut_off_and_machine_released(tmp_path):
-    p = launch(tmp_path, FAKE_HANG="exec", CALL_S="2", TRIES="2")
+    p = launch(tmp_path, FAKE_HANG="exec", EXEC_S="2", TRIES="2")
     assert p.returncode == 4, p.stdout + p.stderr
     assert "could not start the VM watchdog" in p.stdout
     assert (tmp_path / "stopped").exists()
@@ -233,3 +238,11 @@ def test_connection_is_held_reopened_after_a_drop_and_closed_at_the_end(tmp_path
     assert len(holds) == 2, "opened once, dropped, opened again"
     assert "connection dropped" in p.stdout
     wait_until(lambda: not Path("/proc", holds[-1]).exists())
+
+
+@pytest.mark.parametrize("answer_only", ["", "1"])
+def test_dropped_checksum_step_is_repeated(tmp_path, answer_only):
+    p = launch(tmp_path, FAKE_DROP_ON="READY_OK", FAKE_DROP_ANSWER=answer_only)
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert (tmp_path / "dropped").exists()
+    assert (tmp_path / "repo/results/act-held-seed1.json").exists()
