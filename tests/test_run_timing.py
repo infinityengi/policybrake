@@ -63,3 +63,16 @@ def test_rehearsal_asks_for_no_gpu(tmp_path):
     sent = (tmp_path / "args").read_text()
     assert "--gpu" not in sent and "--device cpu" in sent
     assert not (tmp_path / "results" / "act-timing.json").exists()
+
+
+def test_diffusion_run_has_its_own_result_and_releases_the_vm(tmp_path, monkeypatch):
+    monkeypatch.setenv("POLICY", "diffusion")
+    monkeypatch.setenv("LIMIT_MIN", "40")
+    body = f'echo "$@" > {tmp_path}/args; echo \'RESULT_JSON {{"s_per_step": 0.1}}\''
+    proc, _ = launch(tmp_path, body)
+    assert proc.returncode == 0
+    sent = (tmp_path / "args").read_text()
+    assert "--policy diffusion" in sent
+    assert "--release-after-s 3000" in sent  # 40 minutes plus 10
+    assert (tmp_path / "results" / "diffusion-timing.json").exists()
+    assert not (tmp_path / "results" / "act-timing.json").exists()

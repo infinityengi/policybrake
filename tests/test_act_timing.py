@@ -63,3 +63,55 @@ def test_run_clears_colab_python_settings(monkeypatch, capfd):
     code = "import os; print('leaked', [k for k in ('PYTHONPATH', 'MPLBACKEND') if k in os.environ])"
     act.run([sys.executable, "-c", code], 30)
     assert "leaked []" in capfd.readouterr().out
+
+
+def test_diffusion_adds_its_package_and_policy_type():
+    assert act.install_commands("cuda", "diffusion")[-1][-1] == "lerobot[training,aloha,diffusion]==0.7.1"
+    assert act.install_commands("cuda")[-1][-1] == act.LEROBOT
+    assert "--policy.type=diffusion" in act.train_command("o", 10, 5, 8, 2, "cuda", "diffusion")
+    assert "--policy.type=act" in act.train_command("o", 10, 5, 8, 2, "cuda")
+
+
+def run_main(monkeypatch, capsys, tmp_path, fail_on=None, args=()):
+    commands = []
+
+    def fake_run(cmd, limit_s, stamps=None):
+        commands.append(cmd)
+        if fail_on and fail_on in cmd:
+            raise SystemExit("out of memory")
+        if stamps is not None:
+            stamps.extend(range(0, 80, 10))
+        return 10.0
+
+    monkeypatch.setattr(act, "run", fake_run)
+    monkeypatch.setattr(act, "OUT", tmp_path)
+    monkeypatch.setattr(act, "host_block", dict)
+    code = act.main(["--policy", "diffusion", "--eval-batch", "10", "--also-batch", "64", *args])
+    line = [x for x in capsys.readouterr().out.splitlines() if x.startswith("RESULT_JSON ")][-1]
+    return code, act.json.loads(line.removeprefix("RESULT_JSON ")), commands
+
+
+def test_second_batch_size_is_timed_after_the_evaluation(monkeypatch, capsys, tmp_path):
+    code, result, commands = run_main(monkeypatch, capsys, tmp_path)
+    assert code == 0
+    assert result["policy"] == "diffusion"
+    assert result["eval"]["batch"] == 10
+    assert result["also"]["batch"] == 64 and result["also"]["s_per_step"] == 0.1
+    assert "--batch_size=64" in commands[-1]
+
+
+def test_second_batch_size_running_out_of_memory_keeps_the_main_result(monkeypatch, capsys, tmp_path):
+    code, result, _ = run_main(monkeypatch, capsys, tmp_path, fail_on="--batch_size=64")
+    assert code == 0
+    assert result["s_per_step"] == 0.1
+    assert result["also"] == {"batch": 64, "error": "out of memory"}
+
+
+def test_vm_releases_itself_only_when_asked(monkeypatch, capsys, tmp_path):
+    started = []
+    monkeypatch.setattr(act.subprocess, "Popen", lambda cmd, **k: started.append(cmd))
+    run_main(monkeypatch, capsys, tmp_path)
+    assert started == []
+    run_main(monkeypatch, capsys, tmp_path, args=["--release-after-s", "3000"])
+    assert len(started) == 1
+    assert "time.sleep(3000)" in started[0][-1] and "runtime.unassign()" in started[0][-1]

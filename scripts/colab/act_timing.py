@@ -1,4 +1,4 @@
-"""Time a short ACT training run and a short simulator evaluation on a Colab GPU.
+"""Time a short training run (ACT or diffusion policy) and a short simulator evaluation on a Colab GPU.
 
 Runs on the VM through `scripts/colab/run_timing.sh`. Standard library only, so the laptop can test it.
 It measures cost, not quality: a policy trained for this few steps is expected to fail the task.
@@ -26,6 +26,7 @@ UV = "uv==0.14.0"
 PYTHON = "3.12"
 PACKAGES_AS_OF = "2026-12-21"
 VENV = Path("/content/venv")
+OUT = Path("/content/act_timing")
 STEP_LINE = re.compile(r"\bstep:\S+.*\bupdt_s:")
 
 
@@ -42,8 +43,9 @@ def project_cost(s_per_step: float, steps: int, units_per_hour: float) -> dict:
     return {"steps": steps, "hours": round(hours, 2), "units": round(hours * units_per_hour, 1)}
 
 
-def install_commands(device: str) -> list[list[str]]:
+def install_commands(device: str, policy: str = "act") -> list[list[str]]:
     """Build a Python 3.12 environment from ready-made wheels only, as of a fixed date."""
+    package = LEROBOT if policy == "act" else LEROBOT.replace("aloha]", f"aloha,{policy}]")
     backend = "cu130" if device == "cuda" else "cpu"
     uv = [sys.executable, "-m", "uv"]
     python = str(VENV / "bin" / "python")
@@ -51,7 +53,7 @@ def install_commands(device: str) -> list[list[str]]:
         [sys.executable, "-m", "pip", "install", "-q", UV],
         [*uv, "venv", "--clear", "--python", PYTHON, str(VENV)],
         [*uv, "pip", "install", "--python", python, "--only-binary", ":all:", "--torch-backend", backend]
-        + ["--exclude-newer", PACKAGES_AS_OF, LEROBOT],
+        + ["--exclude-newer", PACKAGES_AS_OF, package],
     ]
 
 
@@ -59,12 +61,14 @@ def freeze_command() -> list[str]:
     return [sys.executable, "-m", "uv", "pip", "freeze", "--python", str(VENV / "bin" / "python")]
 
 
-def train_command(out: str, steps: int, log_freq: int, batch: int, workers: int, device: str) -> list[str]:
+def train_command(
+    out: str, steps: int, log_freq: int, batch: int, workers: int, device: str, policy: str = "act"
+) -> list[str]:
     return [
         str(VENV / "bin" / "lerobot-train"),
         f"--dataset.repo_id={DATASET}",
         f"--dataset.revision={DATASET_REVISION}",
-        "--policy.type=act",
+        f"--policy.type={policy}",
         f"--policy.device={device}",
         "--policy.push_to_hub=false",
         f"--output_dir={out}",
@@ -146,35 +150,63 @@ def host_block() -> dict:
     }
 
 
+def release_vm_after(seconds: int) -> None:
+    """The VM gives itself back after this time, even if the laptop is off."""
+    code = f"import time; time.sleep({seconds}); from google.colab import runtime; runtime.unassign()"
+    quiet = subprocess.DEVNULL
+    subprocess.Popen([sys.executable, "-c", code], start_new_session=True, stdout=quiet, stderr=quiet)
+
+
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser()
+    p.add_argument("--policy", choices=["act", "diffusion"], default="act")
     p.add_argument("--steps", type=int, default=1500)
     p.add_argument("--log-freq", type=int, default=100)
     p.add_argument("--batch", type=int, default=8)
     p.add_argument("--episodes", type=int, default=10)
+    p.add_argument("--eval-batch", type=int, default=5)
+    p.add_argument("--max-episode-steps", type=int, help="cut episodes short, for rehearsals only")
+    p.add_argument("--also-batch", type=int, help="time a second, shorter training run at this batch size")
+    p.add_argument("--release-after-s", type=int, default=0)
     p.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
     p.add_argument("--units-per-hour", type=float, default=2.73)
     a = p.parse_args(argv)
+    if a.release_after_s:
+        release_vm_after(a.release_after_s)
 
     result: dict = {"host": host_block(), "lerobot": LEROBOT, "dataset": f"{DATASET}@{DATASET_REVISION}"}
-    result |= {"batch": a.batch, "device": a.device}
+    result |= {"policy": a.policy, "batch": a.batch, "device": a.device}
     print("HOST", json.dumps(result["host"]), flush=True)
-    out = Path("/content/act_timing")
+    out = OUT
     status = 1
     try:
-        result["install_s"] = round(sum(run(c, 900) for c in install_commands(a.device)), 1)
+        result["install_s"] = round(sum(run(c, 900) for c in install_commands(a.device, a.policy)), 1)
         stamps: list[float] = []
         workers = min(8, os.cpu_count() or 2)
-        cmd = train_command(str(out / "train"), a.steps, a.log_freq, a.batch, workers, a.device)
+        cmd = train_command(str(out / "train"), a.steps, a.log_freq, a.batch, workers, a.device, a.policy)
         result["train_wall_s"] = round(run(cmd, 1800, stamps), 1)
         result["s_per_step"] = round(seconds_per_step(stamps, a.log_freq), 4)
         result["full_run"] = project_cost(result["s_per_step"], FULL_STEPS, a.units_per_hour)
         policy = out / "train" / "checkpoints" / "last" / "pretrained_model"
         result["checkpoint_mb"] = round(sum(f.stat().st_size for f in policy.rglob("*") if f.is_file()) / 1e6)
-        eval_batch = min(5, a.episodes)
-        wall = run(eval_command(str(policy), str(out / "eval"), a.episodes, eval_batch, a.device), 900)
+        eval_batch = min(a.eval_batch, a.episodes)
+        cmd = eval_command(str(policy), str(out / "eval"), a.episodes, eval_batch, a.device)
+        if a.max_episode_steps:
+            cmd.append(f"--eval.max_episode_steps={a.max_episode_steps}")
+        wall = run(cmd, 900)
         result["eval"] = {"episodes": a.episodes, "wall_s": round(wall, 1), "batch": eval_batch}
         status = 0
+        if a.also_batch:  # last, so running out of memory here cannot cost the main result
+            result["also"] = {"batch": a.also_batch}
+            stamps = []
+            cmd = train_command(str(out / "also"), 600, a.log_freq, a.also_batch, workers, a.device, a.policy)
+            try:
+                run(cmd, 900, stamps)
+                s_per_step = round(seconds_per_step(stamps, a.log_freq), 4)
+                cost = project_cost(s_per_step, FULL_STEPS, a.units_per_hour)
+                result["also"] |= {"s_per_step": s_per_step, "full_run": cost}
+            except SystemExit as e:
+                result["also"]["error"] = str(e)
     except SystemExit as e:
         result["error"] = str(e)
     print("RESULT_JSON", json.dumps(result), flush=True)

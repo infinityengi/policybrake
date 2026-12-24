@@ -1,22 +1,26 @@
 #!/usr/bin/env bash
 # Run act_timing.py on a fresh Colab VM, then always release the VM. Spends compute units.
 # First argument "rehearse": a tiny run on a CPU machine, to catch install and simulator errors cheaply.
-# Limits: 75 minutes of wall time here, plus a limit per stage inside the script.
+# POLICY=diffusion times the diffusion policy instead of ACT.
+# Limits: LIMIT_MIN (75) minutes of wall time here, a limit per stage inside the script, and the VM releases
+# itself 10 minutes after LIMIT_MIN even if this laptop is off.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 MIN_BALANCE=${MIN_BALANCE:-90}
 GPU=(--gpu L4)
-OUT=results/act-timing.json
+POLICY=${POLICY:-act}; LIMIT_MIN=${LIMIT_MIN:-75}
+OUT=results/$POLICY-timing.json
 if [ "${1:-}" = rehearse ]; then
   shift
   GPU=()
   OUT=.local/colab/rehearsal.json
-  set -- --device cpu --steps 6 --log-freq 1 --batch 2 --episodes 1 "$@"
+  set -- --device cpu --steps 6 --log-freq 1 --batch 2 --episodes 1 --max-episode-steps 40 "$@"
 fi
+set -- --policy "$POLICY" --release-after-s $(((LIMIT_MIN + 10) * 60)) "$@"
 TRIES=${TRIES:-24}      # 24 tries, 5 minutes apart: about 2.5 hours of waiting
 RETRY_S=${RETRY_S:-300}
 S=pb-timing
-LOG=.local/colab/act-timing-$(date +%Y%m%d-%H%M%S).log
+LOG=.local/colab/$POLICY-timing-$(date +%Y%m%d-%H%M%S).log
 mkdir -p "$(dirname "$LOG")"
 
 balance() { colab usage | sed -n 's/^Current balance: \([0-9.]*\).*/\1/p'; }
@@ -28,7 +32,7 @@ trap 'colab stop -s "$S" >/dev/null 2>&1 || true' EXIT
 echo "balance before: $before, log: $LOG"
 for ((try = 1; try <= TRIES; try++)); do
   rc=0
-  timeout 75m colab run "${GPU[@]}" -s "$S" --timeout 900 scripts/colab/act_timing.py "$@" >"$LOG" 2>&1 || rc=$?
+  timeout "${LIMIT_MIN}m" colab run "${GPU[@]}" -s "$S" --timeout 900 scripts/colab/act_timing.py "$@" >"$LOG" 2>&1 || rc=$?
   # Retry only when no GPU was assigned. Any other failure may have spent units, so stop there.
   if [ "$rc" -eq 0 ] || ! grep -q "HTTP 503 while allocating" "$LOG"; then break; fi
   echo "$(date +%T) try $try/$TRIES: no machine free"
