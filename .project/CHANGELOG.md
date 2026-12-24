@@ -2,6 +2,11 @@
 
 Newest first.
 
+## 2026-12-24
+- results: held-transfer re-scoring of the M1 policies, 84/150 (56.0%, exact 95% interval 47.7-64.1%); 148 of 150 standard outcomes match M1
+- feat: `just run` reports held transfer, compares it with M1 per episode and draws both in the figure
+- fix: held runs save each batch, hold a notebook connection, resend the checksum step; the laptop watchdog ends with its run
+
 ## 2026-12-22
 - docs: state the simulator's success rule, add held-transfer metric to the spec for M2, fix a wrong citation, add references
 - docs: README with results figure, diagrams and demo; CI workflow; `just act-demo` for rollout videos

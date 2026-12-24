@@ -1,7 +1,11 @@
-# Handoff (updated 2026-12-24 21:05, by Claude Code)
+# Handoff (updated 2026-12-24 21:15, by Claude Code)
 
-## Now: held-transfer re-scoring of the three M1 policies (approved by Om 22 Dec, about 3 units)
+## Now: held-transfer re-scoring done; next is M2
 
+> **24 Dec 21:15, done.** Held transfer 84/150 (26, 34, 24 of 50). Last batch cost 0.22 units (182.37 -> 182.15), 0 assignments after. The held connection worked on a real L4, but only for 6 minutes, so it is not yet shown to prevent the 26-34 min losses. README, PLAN, STATUS, CHANGELOG and the figure are updated.
+> - Open: the 152.6 unit drop of 22-23 Dec is still mostly unexplained; Om should check the Colab usage page before M2 spending.
+> - Next: M2, first a short timing run of the diffusion policy (state the cost, ask Om). Everything below in this section is history.
+>
 > **24 Dec 21:05, last batch failed in setup, no new episodes; needs Om's OK again.** L4 at 20:38, released 20:54, cost 0.69 units (183.06 -> 182.37), 0 assignments. All 25 policy parts arrived, then the VPN dropped the connection during the join/checksum call, which was not retried and was mislabelled "checksum mismatch". Fixed and tested: that step is resent safely, and VM calls are cut off after 90 s. The held connection was never reached, so it is still untested on a real VM. `.local/held-watch.sh` is ready as it is (BUDGET 0.8, batch 4 only).
 >
 > **24 Dec 20:40, seed 2: 4 of 5 batches saved, waiting for Om's OK for the last one (~0.5 units, cap 0.8).**

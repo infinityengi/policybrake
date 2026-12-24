@@ -27,15 +27,25 @@ simulator seeds 1000-1049. Intervals are exact (Clopper-Pearson) 95% intervals. 
   It is lenient; a stricter held-transfer metric is added from M2 on (see SPEC).
 - Cost: 12.5 VM hours, 34.1 units (376.43 to 342.35), within the approved ceiling of about 36.
 
-## Held-transfer re-scoring of M1 (open)
+## Held-transfer re-scoring of M1 (done, 24 Dec 2026)
 
-Not done yet; no held-transfer number exists. Colab attempts on 22 Dec spent 1.27 units with no result: no L4 was free, and a T4 VM is too small (2 vCPUs, about 4 s per simulation step for 10 environments, out of memory before the first batch ended).
+Same policies and simulator seeds as M1, scored with the held-transfer rule from SPEC (`results/act-held-seed*.json`).
 
-- Now: a watcher on the laptop keeps asking Colab for an L4 (or a G4), refuses any machine above 5 units/h and caps the run at 3.5 units.
-- Later, once CLAIX is free: run the same job on CLAIX CPU nodes (no Colab cost; the simulation is CPU-bound). CLAIX is also where M2 evaluation is planned to move.
+| Training seed | Held transfer | Rate | 95% exact interval | Standard success in the same run |
+|---|---|---|---|---|
+| 0 | 26/50 | 52.0% | 37.4-66.3% | 34/50 (M1: 33) |
+| 1 | 34/50 | 68.0% | 53.3-80.5% | 38/50 (M1: 38) |
+| 2 | 24/50 | 48.0% | 33.7-62.6% | 37/50 (M1: 36) |
+| Pooled | 84/150 | 56.0% | 47.7-64.1% | 109/150 (M1: 107) |
+
+- 148 of 150 standard outcomes match M1. Seed 0 differs on simulator seed 1038 (that run evaluated 25 episodes at a
+  time, M1 used 10); seed 2 differs on 1002 with the same GPU type and batch size. No run was repeated to remove a mismatch.
+- Seed 2 was put together from two machines (batches 0-3, then batch 4) after Colab took the first one back.
+- Later, once CLAIX is free: move M2 evaluation to its CPU nodes (no Colab cost; the simulation is CPU-bound).
 
 ## Colab budget
-Balance after M0: 376.45 units. After M1: 342.35 units. Keep a 90 unit reserve and stop launching below it.
+Balance after M0: 376.45 units. After M1: 342.35 units. After the held-transfer re-scoring: 182.15 units
+(this includes a drop of 152.6 units on 22-23 Dec, mostly unexplained; see HANDOFF). Keep a 90 unit reserve and stop launching below it.
 
 Measured on a Colab L4, 21 Dec 2026 (`results/act-timing.json`):
 

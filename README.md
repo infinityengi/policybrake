@@ -36,14 +36,17 @@ ALOHA cube transfer in MuJoCo [7] (gym-aloha [4]), trained on the 50 human demon
 checkpoint is scored (no checkpoint picked by success), on simulator seeds 1000-1049 for every training seed.
 The protocol was [written down before any result](docs/SPEC.md#m1-baseline-protocol-fixed-on-21-dec-2026-before-any-baseline-result).
 
-<p align="center"><img src="docs/assets/m1_success.svg" alt="ACT success per seed with 95% intervals" width="680"></p>
+<p align="center"><img src="docs/assets/m1_success.svg" alt="ACT standard success and held transfer per seed with 95% intervals" width="680"></p>
 
-| Training seed | Successes | Rate | 95% exact interval |
-|---|---|---|---|
-| 0 | 33/50 | 66.0% | 51.2-78.8% |
-| 1 | 38/50 | 76.0% | 61.8-86.9% |
-| 2 | 36/50 | 72.0% | 57.5-83.8% |
-| **pooled** | **107/150** | **71.3%** | **63.4-78.4%** |
+| Training seed | Standard success | 95% exact interval | Held transfer (stricter) | 95% exact interval |
+|---|---|---|---|---|
+| 0 | 33/50 (66.0%) | 51.2-78.8% | 26/50 (52.0%) | 37.4-66.3% |
+| 1 | 38/50 (76.0%) | 61.8-86.9% | 34/50 (68.0%) | 53.3-80.5% |
+| 2 | 36/50 (72.0%) | 57.5-83.8% | 24/50 (48.0%) | 33.7-62.6% |
+| **pooled** | **107/150 (71.3%)** | **63.4-78.4%** | **84/150 (56.0%)** | **47.7-64.1%** |
+
+Standard success is the simulator's lenient rule and the one to compare with published numbers. Held transfer asks
+the left gripper alone to keep the cube off the table for 1 s ([details](#what-counts-as-success)).
 
 How this compares with published numbers for the same task and data:
 
@@ -57,14 +60,22 @@ How this compares with published numbers for the same task and data:
 
 ### What counts as success
 
-The numbers above use the simulator's own success rule (gym-aloha [4], `TransferCubeTask.get_reward`):
+Standard success uses the simulator's own success rule (gym-aloha [4], `TransferCubeTask.get_reward`):
 reward 4, "successful transfer", is the first step where the **left gripper finger touches the cube and the
 cube does not touch the table**. The environment ends the episode at that step, and LeRobot's evaluation
 counts an episode as a success if any step reached it [2]. The rule needs no firm grasp, and the right gripper
 may still be holding the cube, so it is lenient. The LeRobot model card makes the same remark [3].
 
-M1 keeps this standard rule so the result is comparable with published numbers. From M2 on, a stricter
-**held transfer** is reported next to it (defined in [docs/SPEC.md](docs/SPEC.md#metrics) before any M2 run).
+M1 keeps this standard rule so the result is comparable with published numbers. A stricter **held transfer** is
+reported next to it: the left gripper touches the cube, the right one does not, and the cube is off the table for
+50 steps (1 s) in a row (defined in [docs/SPEC.md](docs/SPEC.md#metrics)). The three M1 policies were re-scored
+with it after M1, on the same simulator seeds, letting episodes run past the first contact.
+
+- In the re-scoring, 109 of 150 episodes reached the standard rule and 84 of those also held the cube. The other
+  25 (23%) made contact but did not hold it for 1 s before the 400-step limit.
+- Outcomes are not exactly repeatable between GPU runs: the standard result matches M1 in 148 of 150 episodes.
+  Simulator seeds 1038 (policy 0) and 1002 (policy 2) failed in M1 and succeeded in the re-scoring; 1038 also counts
+  as a held transfer. The table keeps the original M1 numbers for standard success.
 
 ## How it works
 
