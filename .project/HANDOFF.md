@@ -4,7 +4,8 @@
 
 > **24 Dec 21:15, done.** Held transfer 84/150 (26, 34, 24 of 50). Last batch cost 0.22 units (182.37 -> 182.15), 0 assignments after. The held connection worked on a real L4, but only for 6 minutes, so it is not yet shown to prevent the 26-34 min losses. README, PLAN, STATUS, CHANGELOG and the figure are updated.
 > - Open: the 152.6 unit drop of 22-23 Dec is still mostly unexplained; Om should check the Colab usage page before M2 spending.
-> - Next: M2, first a short timing run of the diffusion policy (state the cost, ask Om). Everything below in this section is history.
+> - M2 timing done 24 Dec 21:40: `results/diffusion-timing.json`, estimates in `docs/PLAN.md`. Balance 181.29, 0 assignments. Three diffusion seeds do not fit the budget.
+> - Next: Om decides the M2 scope (suggested: one diffusion seed, 100,000 steps, batch 8, ~22 units). Then fix the protocol in SPEC, and make `act_job.py`/`launch_act.py` train diffusion: full checkpoints will be about 3 GB (estimate), 40 min or more at the ~1.3 MB/s seen here. Everything below in this section is history.
 >
 > **24 Dec 21:05, last batch failed in setup, no new episodes; needs Om's OK again.** L4 at 20:38, released 20:54, cost 0.69 units (183.06 -> 182.37), 0 assignments. All 25 policy parts arrived, then the VPN dropped the connection during the join/checksum call, which was not retried and was mislabelled "checksum mismatch". Fixed and tested: that step is resent safely, and VM calls are cut off after 90 s. The held connection was never reached, so it is still untested on a real VM. `.local/held-watch.sh` is ready as it is (BUDGET 0.8, batch 4 only).
 >

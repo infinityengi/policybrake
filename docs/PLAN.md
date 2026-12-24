@@ -67,5 +67,32 @@ Projected from these (estimates):
 | Four-way comparison, per policy: 9 conditions x 4 versions x 50 episodes | 15 | 41 |
 
 - Evaluation costs more than training here. Before M2, time it with more episodes at once and on CPU machines (CLAIX).
-- Diffusion policy and SmolVLA are not timed yet. Time each one before its first full run.
+- SmolVLA is not timed yet. Time it before its first full run.
 - The alarm and the filter add time per step that is not in these numbers.
+
+### Diffusion policy (M2)
+Measured on a Colab L4, 24 Dec 2026 (`results/diffusion-timing.json`, LeRobot 0.7.1 defaults, 263M parameters):
+
+| Quantity | Value |
+|---|---|
+| Training step, batch 8 | 0.286 s (ACT: 0.119 s) |
+| GPU memory in training, batch 8 | 6.1 GB |
+| Training at batch 64 | out of memory on an L4 (22 GB) |
+| Saved policy, without optimizer state | 1.05 GB (ACT: 0.21 GB) |
+| Simulator evaluation, 10 episodes at once | 32.5 s per episode (full 400 steps, barely trained policy) |
+
+The run cost 0.62 units; the balance is 181.29, so 91 units are above the reserve.
+
+Projected from these at 2.73 units per hour (estimates, not results):
+
+| Work | Hours | Units |
+|---|---|---|
+| Diffusion, 100,000 steps at batch 8, one seed | 7.9 | 22 |
+| Diffusion, three seeds | 24 | 65 |
+| 50 nominal diffusion episodes | 0.5 | 1.2 |
+| V0 under 9 conditions x 50 episodes, one diffusion policy | 4.1 | 11 |
+| V0 under 9 conditions x 50 episodes, one ACT policy (25.9 s per episode, held-transfer runs) | 3.2 | 9 |
+
+- Three seeds of both policies would need about 65 + 33 + 27 = 125 units: more than the 91 available, before M3.
+- One diffusion seed, evaluated with one ACT policy, needs about 42 units.
+- Batch size and step count for the diffusion policy are not fixed yet. Write them into SPEC before the first full run.

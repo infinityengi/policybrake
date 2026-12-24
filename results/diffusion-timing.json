@@ -1,0 +1,33 @@
+{
+  "host": {
+    "machine": "colab",
+    "gpu": "NVIDIA L4, 23034 MiB, 580.82.07",
+    "cpu_logical": 12,
+    "python": "3.12"
+  },
+  "lerobot": "lerobot[training,aloha,diffusion]==0.7.1",
+  "dataset": "lerobot/aloha_sim_transfer_cube_human@v3.0",
+  "policy": "diffusion",
+  "batch": 8,
+  "device": "cuda",
+  "install_s": 32.2,
+  "train_wall_s": 501.7,
+  "s_per_step": 0.2858,
+  "full_run": {
+    "steps": 100000,
+    "hours": 7.94,
+    "units": 21.7
+  },
+  "checkpoint_mb": 1054,
+  "eval": {
+    "episodes": 10,
+    "wall_s": 324.6,
+    "batch": 10
+  },
+  "also": {
+    "batch": 64,
+    "error": "/content/venv/bin/lerobot-train exited with 1"
+  },
+  "units_before": 181.91,
+  "units_after": 181.29
+}
