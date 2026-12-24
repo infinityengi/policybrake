@@ -1,8 +1,12 @@
-# Handoff (updated 2026-12-24 14:35, by Claude Code)
+# Handoff (updated 2026-12-24 20:40, by Claude Code)
 
 ## Now: held-transfer re-scoring of the three M1 policies (approved by Om 22 Dec, about 3 units)
 
-> **24 Dec 14:35, seed 2 running (one bounded run, BUDGET 1.8, balance before 184.09).** Steps 1-3 below are done: batches are saved to `.local/held/partial/seed2.b{0..4}.json` as they finish (merge in `scripts/colab/held_parts.py`), and the watchdog dies with its run. Verdict: last line of `.local/held-chain.log`; log `.local/held.log`. If some batches are missing, running again does only those (needs Om's OK). When `results/act-held-seed2.json` exists: `just run` checks it against M1 and redraws the figure with a held series; then do step 4.
+> **24 Dec 20:40, seed 2: 4 of 5 batches saved, waiting for Om's OK for the last one (~0.5 units, cap 0.8).**
+> - The approved run got an L4 at 19:56 and lost it at 20:22, in batch 5. Cost 1.03 units (184.09 -> 183.06), 0 assignments after. Batches 0-3 are in `.local/held/partial/`: held 16/40, standard 28/40 (partial, do not report as a result).
+> - Likely cause: `run_held.sh` held no notebook connection; four held-run VMs were lost after 26-34 min, as on 21 Dec (RUNBOOK). It now holds one like `launch_act.py`; tested against the fake CLI only, not yet on a real VM.
+> - Simulator seed 1002 differs from M1 (M1 fail, now standard success; held fail in this run), same GPU type and batch size, so outcomes are not exactly repeatable across runs. The "must match all 50" check in step 4 cannot pass: report the mismatch, do not rerun to remove it. The other 39 match.
+> - To run: set BUDGET=0.8 in `.local/held-watch.sh`, then `setsid nohup systemd-inhibit bash .local/held-watch.sh &`; it does batch 4 only and merges. Then `just run` and step 4 below (steps 1-3 are done).
 >
 > **24 Dec, paused by Om before coding. Om approved "fix and rerun" (one more bounded seed-2 run, BUDGET 1.8, ~1.5 units; balance 184.09).** Nothing changed in code yet. To do, in order:
 > 1. `scripts/colab/held_eval.py`: run seed 2 as 5 separate `lerobot-eval` calls of 10 episodes, `--seed=1000+10*i` (act_timing.eval_command needs a seed argument), writing `out/seed{S}.b{i}.json` after each; merge into `out/seed{S}.json` at the end. Accept `--skip-batches` so a rerun does only the missing ones.

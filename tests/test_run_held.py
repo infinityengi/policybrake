@@ -20,6 +20,7 @@ args = dict(a[2:].split("=", 1) for a in sys.argv[1:])
 policy = pathlib.Path(args["policy.path"])
 assert (policy / "model.safetensors").exists() and (policy / "config.json").exists()
 out = pathlib.Path(args["output_dir"]); out.mkdir(parents=True)
+while not (pathlib.Path(os.environ["FAKE_TMP"]) / "holds").exists(): time.sleep(0.1)
 first, n = int(args["seed"]), int(args["eval.n_episodes"])
 tmp = pathlib.Path(os.environ["FAKE_TMP"])
 with open(tmp / "evals", "a") as f: f.write(f"{first} ")
@@ -51,7 +52,7 @@ if cmd == "usage":
 if cmd == "new":
     gpu = args[args.index("--gpu") + 1] if "--gpu" in args else "cpu"
     if gpu in os.environ.get("FAKE_BUSY", "").split(): print("no machine for this runtime"); sys.exit(1)
-    shutil.rmtree(vm, ignore_errors=True); vm.mkdir()
+    shutil.rmtree(vm, ignore_errors=True); vm.mkdir(); (tmp / "holds").unlink(missing_ok=True)
     (tmp / "live").touch(); (tmp / "gpu").write_text(gpu); sys.exit()
 if cmd == "stop": (tmp / "live").unlink(missing_ok=True); (tmp / "stopped").touch(); sys.exit()
 if cmd == "sessions":
@@ -63,6 +64,11 @@ if cmd == "exec":
     drop = os.environ.get("FAKE_DROP_ON")  # the first call with this text dies mid-way, as on a VPN drop
     if drop and drop in code and not (tmp / "dropped").exists():
         (tmp / "dropped").touch(); print("RuntimeError: Connection was lost."); sys.exit(1)
+    if "HOLD_CONNECTION" in code:  # stays open until killed; the first one can be made to drop
+        with open(tmp / "holds", "a") as f: f.write(f"{{os.getpid()}} ")
+        if os.environ.get("FAKE_DROP_HOLD") and len((tmp / "holds").read_text().split()) == 1: sys.exit(1)
+        import time; time.sleep(600)
+    if (tmp / "holds").exists(): print("kernel busy"); sys.exit(1)  # a busy kernel answers no other cell
     if "runtime.unassign" in code:  # the VM watchdog: record it instead of sleeping for hours
         (tmp / "watchdog").write_text(code); print("WATCHDOG_STARTED"); sys.exit(0)
     subprocess.run([sys.executable, "-c", code])
@@ -218,3 +224,12 @@ def test_killed_script_still_releases_the_machine_and_leaves_no_watchdog(tmp_pat
         subprocess.run(["pkill", "-f", f"^timeout .*{session(tmp_path)}"])  # the hung call has its own limit
     wait_until((tmp_path / "stopped").exists)
     wait_until(lambda: not watchdogs(tmp_path))
+
+
+def test_connection_is_held_reopened_after_a_drop_and_closed_at_the_end(tmp_path):
+    p = launch(tmp_path, FAKE_DROP_HOLD="1")
+    assert p.returncode == 0, p.stdout + p.stderr
+    holds = (tmp_path / "holds").read_text().split()
+    assert len(holds) == 2, "opened once, dropped, opened again"
+    assert "connection dropped" in p.stdout
+    wait_until(lambda: not Path("/proc", holds[-1]).exists())

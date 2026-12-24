@@ -18,6 +18,8 @@ Machine-wide procedures: ~/workspace-kit/runbooks/ (link, don't copy).
 - Colab took back two L4 VMs (21 Dec) without a live notebook connection for 20-30 minutes. The cause is not known:
   two CPU VMs, with and without a busy notebook cell, both survived 45 minutes without any contact. GPU VMs may have
   other rules, or Colab may have needed the L4s. The launcher holds one connection open as a precaution.
+- The held-transfer runs (22-24 Dec) had no held connection and lost four more VMs after 26-34 minutes; M1 runs with one
+  lasted hours. `run_held.sh` holds one too since 24 Dec. Likely, not proven, that this is the cause.
 - Colab gives this account one GPU VM at a time (error 412 for a second one, seen all evening on 21 Dec), so queued
   seeds run one after another. Each launcher retries every 5 minutes for 10 hours.
 - Lost VM: the launcher gets a new one and continues by itself. Launcher killed: run the same command again.

@@ -10,6 +10,8 @@
 # every colab call has a time limit (CALL_S); a process on the VM releases the VM itself at the cap plus
 # GRACE_S (Colab's own runtime.unassign, no laptop needed); and a laptop watchdog stops it then too, or as
 # soon as this script is gone.
+# One notebook connection stays open while the job runs: Colab took back several GPU machines that had none
+# for about 20-30 minutes (see RUNBOOK).
 # Every finished batch is downloaded to .local/held/partial/; running the script again does only the rest.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
@@ -78,7 +80,8 @@ setsid bash -c 'while kill -0 "$3" 2>/dev/null && [ "$(date +%s)" -lt "$4" ]; do
 for i in 1 2 3 4 5 6 7 8 9 10; do timeout 120 "$1" stop -s "$2" && exit; sleep 30; done' \
   watchdog "$COLAB_BIN" "$S" $$ $((start + life + 60)) "${WATCH_S:-10}" >/dev/null 2>&1 &
 dog=$!
-trap 'colab stop -s "$S" >/dev/null 2>&1; kill -- -$dog 2>/dev/null; kill $dog 2>/dev/null' EXIT
+line=""
+trap '[ -n "$line" ] && kill $line 2>/dev/null; colab stop -s "$S" >/dev/null 2>&1; kill -- -$dog 2>/dev/null; kill $dog 2>/dev/null' EXIT
 # VM watchdog: the machine releases itself at the deadline, even with the laptop off or offline.
 vmok WATCHDOG_STARTED "import subprocess, sys
 code = 'import time; time.sleep($life); from google.colab import runtime; runtime.unassign()'
@@ -151,8 +154,17 @@ fetch() {  # download the finished batches listed in status.json that are not he
   return $rc
 }
 
+hold() {  # keep one cell busy so the notebook stays connected; from here on no other exec gets an answer
+  timeout -k 10 $((start + life - $(date +%s))) "$COLAB_BIN" exec -s "$S" --timeout 0 >"$OUT/connection.log" 2>&1 \
+    <<<"import time  # HOLD_CONNECTION
+while True: print('.', end='', flush=True); time.sleep(10)" &
+  line=$!
+}
+hold; say "holding one notebook connection"
+
 state=""
 while :; do
+  kill -0 "$line" 2>/dev/null || { say "connection dropped, opening it again"; hold; }
   hours=$(awk -v s="$start" -v n="$(date +%s)" 'BEGIN{printf "%.2f", (n-s)/3600}')
   if colab download -s "$S" /content/held/status.json "$OUT/status.json" >/dev/null 2>&1; then
     state=$(python3 -c "import json;print(json.load(open('$OUT/status.json'))['state'])")
