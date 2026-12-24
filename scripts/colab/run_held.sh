@@ -8,16 +8,20 @@
 # rate x hours stays within BUDGET units.
 # Bounded three ways, so a hung call, a dropped VPN or a dead laptop cannot leave a machine running:
 # every colab call has a time limit (CALL_S); a process on the VM releases the VM itself at the cap plus
-# GRACE_S (Colab's own runtime.unassign, no laptop needed); and a laptop watchdog stops it then too.
+# GRACE_S (Colab's own runtime.unassign, no laptop needed); and a laptop watchdog stops it then too, or as
+# soon as this script is gone.
+# Every finished batch is downloaded to .local/held/partial/; running the script again does only the rest.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
-read -r -a GPUS <<<"${GPU_TYPES:-${GPU_TYPE:-L4}}"; DEVICE=cuda; JOBARGS=()
-if [ "${1:-}" = --cpu ]; then shift; GPUS=(cpu); DEVICE=cpu; JOBARGS=(--episodes 2 --batch 2 --wait-s 1500); fi
-[ -n "${BATCH:-}" ] && JOBARGS+=(--batch "$BATCH")  # T4 VMs have ~13 GB RAM: 25 simulators get OOM-killed
+read -r -a GPUS <<<"${GPU_TYPES:-${GPU_TYPE:-L4}}"; DEVICE=cuda; EPISODES=50; BATCH=${BATCH:-10}  # T4 VMs have ~13 GB RAM: 25 simulators get OOM-killed
+OUT=.local/held; PART=$OUT/partial; JOBARGS=()
+if [ "${1:-}" = --cpu ]; then shift; GPUS=(cpu); DEVICE=cpu; EPISODES=2; BATCH=2; JOBARGS=(--wait-s 1500)
+  PART=$OUT/partial-cpu; rm -rf "$PART"; fi
+JOBARGS+=(--episodes "$EPISODES" --batch "$BATCH")
 SEEDS=("${@:-0 1 2}"); read -r -a SEEDS <<<"${SEEDS[*]}"
 MAX_HOURS=${MAX_HOURS:-1.6}; MAX_RATE=${MAX_RATE:-3.5}; BUDGET=${BUDGET:-3.5}
-S=pb-held
-OUT=.local/held; mkdir -p "$OUT"
+S=${SESSION:-pb-held}; COLAB_BIN=$(type -P colab)
+mkdir -p "$PART"
 say() { echo "$(date +%T) $*"; }
 colab() { timeout -k 10 "${CALL_S:-300}" colab "$@"; }  # no call may hang (VPN drops, lost sockets)
 vmpy() { local out; out=$(colab exec -s "$S" 2>&1 <<<"$1") || return 1; echo "$out"; }
@@ -25,6 +29,19 @@ vmpy() { local out; out=$(colab exec -s "$S" 2>&1 <<<"$1") || return 1; echo "$o
 vmok() { local i; for i in $(seq 1 "${TRIES:-12}"); do vmpy "$2" | grep -q "$1" && return 0; sleep "${RETRY_S:-10}"; done; return 1; }
 retry() { for i in $(seq 1 "${TRIES:-12}"); do "$@" && return 0; sleep "${RETRY_S:-10}"; done; return 1; }
 balance() { colab usage 2>/dev/null | sed -n 's/^Current balance: \([0-9.]*\).*/\1/p'; }
+
+parts() { python3 scripts/colab/held_parts.py "$1" "$PART" "$2" "$EPISODES" "$BATCH" "${@:3}"; }
+merge() {  # SEED: write its result file once every batch is on the laptop
+  local dest=results/act-held-seed$1.json; [ "$DEVICE" = cpu ] && dest=$OUT/rehearse-seed$1.json
+  parts merge "$1" "$dest"
+}
+todo=(); SKIP=()
+for seed in "${SEEDS[@]}"; do
+  if merge "$seed"; then say "seed $seed: all batches already here"; continue; fi
+  todo+=("$seed"); read -r -a have <<<"$(parts list "$seed")"; SKIP+=("${have[@]}")
+done
+SEEDS=("${todo[@]}"); [ ${#SEEDS[@]} -eq 0 ] && exit 0
+[ ${#SKIP[@]} -gt 0 ] && { say "already here: ${SKIP[*]}"; JOBARGS+=(--skip-batches "${SKIP[@]}"); }
 
 before=$(retry balance)
 awk -v b="$before" 'BEGIN{exit !(b>90)}' || { echo "balance '$before' is at or below 90" >&2; exit 1; }
@@ -55,11 +72,13 @@ fi
 colab sessions 2>/dev/null | grep -q "\[$S\]" || { echo "no machine" >&2; exit 1; }
 start=$(date +%s)
 life=$(awk -v h="$MAX_HOURS" -v g="${GRACE_S:-600}" 'BEGIN{printf "%d", h*3600+g}')
-# Laptop watchdog: stops the machine at the deadline even if this script hangs.
-setsid bash -c "sleep $((life + 60)); for i in 1 2 3 4 5 6 7 8 9 10; do
-  timeout 120 colab stop -s $S >/dev/null 2>&1 && exit; sleep 30; done" >/dev/null 2>&1 &
+# Laptop watchdog: stops the machine at the deadline if this script hangs, or at once if it was killed
+# (no EXIT trap then). It never outlives the script by more than its own stop calls.
+setsid bash -c 'while kill -0 "$3" 2>/dev/null && [ "$(date +%s)" -lt "$4" ]; do sleep "$5"; done
+for i in 1 2 3 4 5 6 7 8 9 10; do timeout 120 "$1" stop -s "$2" && exit; sleep 30; done' \
+  watchdog "$COLAB_BIN" "$S" $$ $((start + life + 60)) "${WATCH_S:-10}" >/dev/null 2>&1 &
 dog=$!
-trap 'kill -- -$dog 2>/dev/null; kill $dog 2>/dev/null; colab stop -s "$S" >/dev/null 2>&1 || true' EXIT
+trap 'colab stop -s "$S" >/dev/null 2>&1; kill -- -$dog 2>/dev/null; kill $dog 2>/dev/null' EXIT
 # VM watchdog: the machine releases itself at the deadline, even with the laptop off or offline.
 vmok WATCHDOG_STARTED "import subprocess, sys
 code = 'import time; time.sleep($life); from google.colab import runtime; runtime.unassign()'
@@ -71,6 +90,7 @@ say "machine ready, releases itself after $life s"
 vmok DIRS_OK "import os; [os.makedirs(f'/content/held/policy{s}/up', exist_ok=True) for s in (${SEEDS[*]/%/,})]
 print('DIRS_OK')" || { say "could not create folders on the VM, releasing"; exit 3; }
 retry colab upload -s "$S" scripts/colab/act_timing.py /content/act_timing.py
+retry colab upload -s "$S" scripts/colab/held_parts.py /content/held_parts.py
 retry colab upload -s "$S" scripts/colab/held_eval.py /content/held_eval.py
 vmok JOB_STARTED "import os, subprocess, sys
 if not os.path.exists('/content/held/job.log'):  # safe to resend: starts the job only once
@@ -119,16 +139,25 @@ for seed in "${SEEDS[@]}"; do
   say "policy $seed uploaded"
 done
 
+fetch() {  # download the finished batches listed in status.json that are not here yet
+  local id name rc=0
+  for id in $(python3 -c "import json;print(*json.load(open('$OUT/status.json'))['done'])"); do
+    name=seed${id%:*}.b${id#*:}.json
+    [ -f "$PART/$name" ] && continue
+    if colab download -s "$S" "/content/held/out/$name" "$PART/$name.tmp" >/dev/null 2>&1; then
+      mv "$PART/$name.tmp" "$PART/$name"; say "fetched $name"
+    else rc=1; fi
+  done
+  return $rc
+}
+
 state=""
 while :; do
   hours=$(awk -v s="$start" -v n="$(date +%s)" 'BEGIN{printf "%.2f", (n-s)/3600}')
   if colab download -s "$S" /content/held/status.json "$OUT/status.json" >/dev/null 2>&1; then
     state=$(python3 -c "import json;print(json.load(open('$OUT/status.json'))['state'])")
     colab download -s "$S" /content/held/job.log "$OUT/job.log" >/dev/null 2>&1 || true  # survives a lost machine
-    for seed in $(python3 -c "import json;print(*json.load(open('$OUT/status.json'))['done'])"); do
-      [ -f "results/act-held-seed$seed.json" ] || { [ "$DEVICE" = cpu ] && dest=$OUT/rehearse-seed$seed.json || dest=results/act-held-seed$seed.json
-        colab download -s "$S" "/content/held/out/seed$seed.json" "$dest" >/dev/null 2>&1 && say "fetched seed $seed"; }
-    done
+    fetch || true
   elif ! colab sessions 2>/dev/null | grep -q "\[$S\]" && colab usage >/dev/null 2>&1; then
     say "machine lost"; exit 2
   fi
@@ -137,7 +166,12 @@ while :; do
   awk -v h="$hours" -v m="$MAX_HOURS" 'BEGIN{exit !(h>=m)}' && { say "time cap reached"; break; }
   sleep "${POLL_S:-60}"
 done
+[ -n "$state" ] && { TRIES=3 retry fetch || say "some finished batches could not be downloaded"; }
 retry colab download -s "$S" /content/held/job.log "$OUT/job.log" >/dev/null || true
 colab stop -s "$S" >/dev/null 2>&1 || true
 say "released, balance $(retry balance), state $state"
-[ "$state" = done ]
+rc=0
+for seed in "${SEEDS[@]}"; do
+  if merge "$seed"; then say "seed $seed complete"; else say "seed $seed incomplete, run again for the rest"; rc=1; fi
+done
+exit $rc

@@ -2,6 +2,7 @@
 
 Started detached by `scripts/colab/run_held.sh`. It installs the pinned environment, adds a small patch to
 gym-aloha in that environment (below), then evaluates each policy once its upload is marked ready.
+Each batch of episodes is its own evaluation and result file, so a machine Colab takes back loses one batch.
 
 The patch keeps the simulator's reward unchanged, so `max_rewards == 4` still gives the standard success, and
 the trajectory up to the first reward-4 step is identical to a standard run. It changes only when an episode
@@ -16,6 +17,7 @@ import time
 from pathlib import Path
 
 import act_timing as act
+from held_parts import batches
 
 ROOT = Path("/content/held")
 HOLD_STEPS = 50  # 1 s at 50 Hz
@@ -93,6 +95,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     p.add_argument("--episodes", type=int, default=50)
     p.add_argument("--batch", type=int, default=10)  # M1 evaluated 10 at a time; 25 changed 1 of 50 episodes
+    p.add_argument("--skip-batches", nargs="*", default=[], help="SEED:BATCH already on the laptop")
     p.add_argument("--device", default="cuda")
     p.add_argument("--wait-s", type=float, default=2400)  # one policy upload over a slow link
     a = p.parse_args(argv)
@@ -115,15 +118,17 @@ def main(argv: list[str] | None = None) -> int:
                 time.sleep(5)
             status["state"] = f"evaluating policy {seed}"
             write_json(ROOT / "status.json", status)
-            eval_dir = ROOT / f"eval{seed}"
-            shutil.rmtree(eval_dir, ignore_errors=True)
-            cmd = act.eval_command(str(policy), str(eval_dir), a.episodes, a.batch, a.device)
-            wall = act.run(cmd, 5400)
-            metrics = json.loads((eval_dir / "eval_info.json").read_text())["per_task"][0]["metrics"]
-            write_json(
-                out / f"seed{seed}.json", {"seed": seed, "eval_wall_s": round(wall, 1), **summary(metrics)}
-            )
-            status["done"].append(seed)
+            for i, (first, n) in enumerate(batches(a.episodes, a.batch)):
+                if f"{seed}:{i}" in a.skip_batches:
+                    continue
+                eval_dir = ROOT / f"eval{seed}.b{i}"
+                shutil.rmtree(eval_dir, ignore_errors=True)
+                wall = act.run(act.eval_command(str(policy), str(eval_dir), n, n, a.device, first), 5400)
+                metrics = json.loads((eval_dir / "eval_info.json").read_text())["per_task"][0]["metrics"]
+                result = {"seed": seed, "eval_wall_s": round(wall, 1), **summary(metrics)}
+                write_json(out / f"seed{seed}.b{i}.json", result)
+                status["done"].append(f"{seed}:{i}")
+                write_json(ROOT / "status.json", status)
         status["state"] = "done"
     except BaseException as e:  # noqa: BLE001 - any failure must reach status.json
         status |= {"state": "failed", "error": str(e)[-500:]}

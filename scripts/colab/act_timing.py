@@ -85,7 +85,9 @@ def resume_command(step_dir: str) -> list[str]:
     return [str(VENV / "bin" / "lerobot-train"), f"--config_path={config}", "--resume=true"]
 
 
-def eval_command(policy: str, out: str, episodes: int, batch: int, device: str) -> list[str]:
+def eval_command(
+    policy: str, out: str, episodes: int, batch: int, device: str, first_seed: int = 1000
+) -> list[str]:
     return [
         str(VENV / "bin" / "lerobot-eval"),
         f"--policy.path={policy}",
@@ -95,7 +97,7 @@ def eval_command(policy: str, out: str, episodes: int, batch: int, device: str) 
         f"--eval.n_episodes={episodes}",
         f"--eval.batch_size={batch}",
         f"--output_dir={out}",
-        "--seed=1000",
+        f"--seed={first_seed}",
     ]
 
 

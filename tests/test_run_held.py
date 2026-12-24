@@ -5,21 +5,30 @@ Like the real CLI, the fake `exec` exits 0 even when the Python code raises.
 
 import json
 import os
+import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 REPO = Path(__file__).parents[1]
 
 STUB = """
 FAKE_EVAL = '''
-import json, pathlib, sys
+import json, os, pathlib, sys, time
 args = dict(a[2:].split("=", 1) for a in sys.argv[1:])
 policy = pathlib.Path(args["policy.path"])
 assert (policy / "model.safetensors").exists() and (policy / "config.json").exists()
 out = pathlib.Path(args["output_dir"]); out.mkdir(parents=True)
-m = {"successes": [True, False, False], "max_rewards": [4.0, 4.0, 2.0],
-     "per_episode": [{"seed": 1000}, {"seed": 1001}, {"seed": 1002}]}
+first, n = int(args["seed"]), int(args["eval.n_episodes"])
+tmp = pathlib.Path(os.environ["FAKE_TMP"])
+with open(tmp / "evals", "a") as f: f.write(f"{first} ")
+if first == int(os.environ.get("FAKE_PREEMPT_AT", 0)):  # Colab takes the machine once two batches are home
+    while len(list((tmp / "repo/.local/held/partial").glob("*.json"))) < 2: time.sleep(0.1)
+    (tmp / "live").unlink(); sys.exit(1)
+seeds = range(first, first + n)
+m = {"successes": [s % 2 == 0 for s in seeds], "max_rewards": [2.0 if s % 4 == 1 else 4.0 for s in seeds],
+     "per_episode": [{"seed": s} for s in seeds]}
 (out / "eval_info.json").write_text(json.dumps({"per_task": [{"metrics": m}]}))
 '''
 _eval = eval_command
@@ -42,9 +51,12 @@ if cmd == "usage":
 if cmd == "new":
     gpu = args[args.index("--gpu") + 1] if "--gpu" in args else "cpu"
     if gpu in os.environ.get("FAKE_BUSY", "").split(): print("no machine for this runtime"); sys.exit(1)
-    vm.mkdir(exist_ok=True); (tmp / "live").touch(); (tmp / "gpu").write_text(gpu); sys.exit()
+    shutil.rmtree(vm, ignore_errors=True); vm.mkdir()
+    (tmp / "live").touch(); (tmp / "gpu").write_text(gpu); sys.exit()
 if cmd == "stop": (tmp / "live").unlink(missing_ok=True); (tmp / "stopped").touch(); sys.exit()
-if cmd == "sessions": print("[pb-held] ep" if (tmp / "live").exists() else "none"); sys.exit()
+if cmd == "sessions":
+    print(f"[{{os.environ['SESSION']}}] ep" if (tmp / "live").exists() else "none"); sys.exit()
+if not (tmp / "live").exists(): print("no such session"); sys.exit(1)
 if cmd == os.environ.get("FAKE_HANG"): import time; time.sleep(600)
 if cmd == "exec":
     code = sys.stdin.read().replace("/content", str(vm))
@@ -74,7 +86,11 @@ if cmd == "download":
 """
 
 
-def launch(tmp_path, **env):
+def session(tmp_path):
+    return f"pb-test-{os.getpid()}-{tmp_path.name}"  # never the real session name
+
+
+def setup(tmp_path, **env):
     repo = tmp_path / "repo"
     (repo / "scripts").mkdir(parents=True)
     (repo / "results").mkdir()
@@ -88,9 +104,35 @@ def launch(tmp_path, **env):
     fake.parent.mkdir()
     fake.write_text(FAKE_COLAB.format(python=sys.executable, tmp=str(tmp_path)))
     fake.chmod(0o755)
-    env = os.environ | {"PATH": f"{fake.parent}:{os.environ['PATH']}", "RETRY_S": "0", "POLL_S": "0.5"} | env
-    script = repo / "scripts/colab/run_held.sh"
-    return subprocess.run(["bash", str(script), "1"], env=env, capture_output=True, text=True, timeout=90)
+    return command(tmp_path, **env)
+
+
+def command(tmp_path, **env):
+    base = {"RETRY_S": "0", "POLL_S": "0.5", "WATCH_S": "0.2", "SESSION": session(tmp_path)}
+    path = {"PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "FAKE_TMP": str(tmp_path)}
+    script = tmp_path / "repo/scripts/colab/run_held.sh"
+    return {"args": ["bash", str(script), "1"], "env": os.environ | path | base | env}
+
+
+def launch(tmp_path, **env):
+    return run(setup(tmp_path, **env))
+
+
+def run(cmd):
+    return subprocess.run(**cmd, capture_output=True, text=True, timeout=90)
+
+
+def wait_until(condition, limit_s=15):
+    end = time.monotonic() + limit_s
+    while not condition():
+        assert time.monotonic() < end, "timed out"
+        time.sleep(0.1)
+
+
+def watchdogs(tmp_path):
+    return subprocess.run(
+        ["pgrep", "-f", f"watchdog .*{session(tmp_path)}"], capture_output=True, text=True
+    ).stdout.split()
 
 
 def test_missing_part_is_sent_again_and_results_arrive(tmp_path):
@@ -98,7 +140,9 @@ def test_missing_part_is_sent_again_and_results_arrive(tmp_path):
     assert p.returncode == 0, p.stdout + p.stderr
     assert "round 2, 1 parts to send" in p.stdout
     result = json.loads((tmp_path / "repo/results/act-held-seed1.json").read_text())
-    assert (result["n_held"], result["n_standard"]) == (1, 2)
+    assert (result["n_held"], result["n_standard"]) == (25, 37)
+    assert result["seeds"] == list(range(1000, 1050))
+    assert (tmp_path / "evals").read_text().split() == ["1000", "1010", "1020", "1030", "1040"]
     assert (tmp_path / "stopped").exists()
     assert (tmp_path / "vm/venv/lib/python3.12/site-packages/policybrake_held.pth").exists()
     assert "time.sleep(5280)" in (tmp_path / "watchdog").read_text()  # 3.5 u / 2.7 u/h = 1.3 h, + 600 s
@@ -131,3 +175,46 @@ def test_dropped_call_is_resent_in_full(tmp_path):
     p = launch(tmp_path, FAKE_DROP_ON="makedirs")
     assert p.returncode == 0, p.stdout + p.stderr
     assert (tmp_path / "repo/results/act-held-seed1.json").exists()
+
+
+def test_preempted_run_keeps_batches_and_rerun_does_only_the_rest(tmp_path):
+    p = run(setup(tmp_path, FAKE_PREEMPT_AT="1020"))
+    assert p.returncode == 2, p.stdout + p.stderr
+    assert "machine lost" in p.stdout
+    assert not (tmp_path / "repo/results/act-held-seed1.json").exists()
+    (tmp_path / "evals").unlink()
+
+    p = run(command(tmp_path))
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert (tmp_path / "evals").read_text().split() == ["1020", "1030", "1040"]
+    result = json.loads((tmp_path / "repo/results/act-held-seed1.json").read_text())
+    assert result["seeds"] == list(range(1000, 1050))
+    assert (result["n_held"], result["n_standard"]) == (25, 37)
+
+    (tmp_path / "repo/results/act-held-seed1.json").unlink()
+    (tmp_path / "gpu").unlink()
+    p = run(command(tmp_path))  # everything is on the laptop: merge without asking for a machine
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert (tmp_path / "repo/results/act-held-seed1.json").exists()
+    assert not (tmp_path / "gpu").exists()
+
+
+def test_no_watchdog_survives_a_finished_run(tmp_path):
+    assert launch(tmp_path).returncode == 0
+    wait_until(lambda: not watchdogs(tmp_path))
+
+
+def test_killed_script_still_releases_the_machine_and_leaves_no_watchdog(tmp_path):
+    out = subprocess.DEVNULL
+    script = subprocess.Popen(
+        **setup(tmp_path, FAKE_HANG="upload"), stdout=out, stderr=out, start_new_session=True
+    )
+    try:
+        wait_until((tmp_path / "watchdog").exists)
+        assert watchdogs(tmp_path)
+    finally:
+        os.killpg(script.pid, signal.SIGKILL)  # no EXIT trap runs, as when a test or terminal is killed
+        script.wait()
+        subprocess.run(["pkill", "-f", f"^timeout .*{session(tmp_path)}"])  # the hung call has its own limit
+    wait_until((tmp_path / "stopped").exists)
+    wait_until(lambda: not watchdogs(tmp_path))
