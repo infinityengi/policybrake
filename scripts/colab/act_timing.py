@@ -174,7 +174,8 @@ def main(argv: list[str]) -> int:
     if a.release_after_s:
         release_vm_after(a.release_after_s)
 
-    result: dict = {"host": host_block(), "lerobot": LEROBOT, "dataset": f"{DATASET}@{DATASET_REVISION}"}
+    package = install_commands(a.device, a.policy)[-1][-1]
+    result: dict = {"host": host_block(), "lerobot": package, "dataset": f"{DATASET}@{DATASET_REVISION}"}
     result |= {"policy": a.policy, "batch": a.batch, "device": a.device}
     print("HOST", json.dumps(result["host"]), flush=True)
     out = OUT

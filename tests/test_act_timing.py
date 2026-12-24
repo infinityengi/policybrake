@@ -95,6 +95,7 @@ def test_second_batch_size_is_timed_after_the_evaluation(monkeypatch, capsys, tm
     code, result, commands = run_main(monkeypatch, capsys, tmp_path)
     assert code == 0
     assert result["policy"] == "diffusion"
+    assert "diffusion" in result["lerobot"]
     assert result["eval"]["batch"] == 10
     assert result["also"]["batch"] == 64 and result["also"]["s_per_step"] == 0.1
     assert "--batch_size=64" in commands[-1]
