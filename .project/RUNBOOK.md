@@ -27,6 +27,16 @@ Machine-wide procedures: ~/workspace-kit/runbooks/ (link, don't copy).
 - Output: `.local/act/seedN/` (`policy/`, `final/eval/`, `tail.txt`, `log.txt` after a failure), `results/act-seedN.json`.
 - After an interrupted run, check `colab sessions` for `pb-act-sN`. An open session keeps spending units.
 
+## Diffusion training (`just diffusion-train SEED`)
+- The same launcher and job as ACT; settings are fixed in `docs/SPEC.md`. About 24 units and 9 h with evaluation (estimate).
+  Rehearse first after any change: `just diffusion-rehearse --steps 40 --save-freq 10 --max-hours 1.5` (CPU).
+- Limit: 9.5 h of VM time (about 26 units). The VM also gives itself back an hour after that if the laptop is gone.
+- Full checkpoints are about 3.2 GB (estimate: policy 1.05 GB plus two optimizer copies), fetched while training goes
+  on. One must arrive within the 95 min between saves, so the laptop needs at least 0.6 MB/s. The final one is
+  about 1 GB, because it is saved without optimizer state. A run downloads about 14 GB: do not use a phone hotspot.
+- A lost VM costs the steps since the last fetched checkpoint plus its upload: about 70 min of L4 time at 0.75 MB/s.
+- Output: `.local/diffusion/seedN/`, `results/diffusion-seedN.json`.
+
 ## Demo videos (`just act-demo SEED`)
 - Uploads `.local/act/seedN/policy` to a Colab CPU machine in 8 MB parts, runs 4 episodes on seeds 1000-1003
   and downloads the mp4s to `.local/demo/seedN/demo/`. The machine is released on exit.

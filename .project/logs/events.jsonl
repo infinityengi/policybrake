@@ -1,2 +1,3 @@
 {"ts":"2026-12-21T15:31:22+01:00","type":"setup","item":"policybrake","from":null,"to":"1.3.0","tier":1,"by":"new-project.sh","reason":"PROJECT_OS lean core","rollback":"git rm the baseline files"}
 {"ts":"2026-12-24T21:09:24+01:00","type":"result","item":"act-held-seed2","from":null,"to":"24/50 held","tier":2,"by":"claude-code","reason":"held-transfer re-scoring of M1 complete, 84/150 pooled","rollback":"git revert"}
+{"ts":"2026-12-25T04:19:21+01:00","type":"milestone","item":"diffusion-training-job","from":null,"to":"rehearsed on CPU","tier":2,"by":"claude-code","reason":"M2 protocol fixed, one seed chosen by Om","rollback":"git revert"}

@@ -95,4 +95,4 @@ Projected from these at 2.73 units per hour (estimates, not results):
 
 - Three seeds of both policies would need about 65 + 33 + 27 = 125 units: more than the 91 available, before M3.
 - One diffusion seed, evaluated with one ACT policy, needs about 42 units.
-- Batch size and step count for the diffusion policy are not fixed yet. Write them into SPEC before the first full run.
+- Decided 25 Dec 2026: one diffusion seed, tested alongside the ACT policy of seed 0. Settings are fixed in SPEC.

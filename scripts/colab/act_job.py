@@ -1,5 +1,6 @@
-"""Train ACT for one seed and evaluate it. Runs detached on the Colab VM, started by launch_act.py.
+"""Train ACT or the diffusion policy for one seed and evaluate it.
 
+Runs detached on the Colab VM, started by launch_act.py.
 Each checkpoint is packed into numbered parts with checksums, so the laptop can fetch it during the run
 and a new VM can continue from it. The state is in `status.json`. Standard library only.
 """
@@ -18,6 +19,8 @@ from pathlib import Path
 import act_timing as act
 
 PART_BYTES = 48 * 1024 * 1024
+# 100,000 steps took about 3.3 h for ACT and need about 7.9 h for the diffusion policy (0.286 s per step).
+TRAIN_LIMIT_S = {"act": 4.5 * 3600, "diffusion": 9 * 3600}
 
 
 def write_json(path: Path, data: dict) -> None:
@@ -54,12 +57,14 @@ def resplit(pack_dir: Path, out: Path, part_bytes: int) -> dict:
     return split(chunks(), out, manifest["name"])
 
 
-def pack(src: Path, dest: Path, name: str, part_bytes: int = PART_BYTES) -> dict:
-    """Tar `src` into parts under `dest/name`."""
+def pack(src: Path, dest: Path, name: str, part_bytes: int = PART_BYTES, skip: str = "") -> dict:
+    """Tar `src` into parts under `dest/name`, without the entry called `skip`."""
     tar_path = dest / f"{name}.tar"
     dest.mkdir(parents=True, exist_ok=True)
     with tarfile.open(tar_path, "w") as t:
-        t.add(src, arcname=src.name)
+        for item in sorted(src.iterdir()):
+            if item.name != skip:
+                t.add(item, arcname=f"{src.name}/{item.name}")
     with open(tar_path, "rb") as f:
         manifest = split(iter(lambda: f.read(part_bytes), b""), dest / name, name)
     tar_path.unlink()
@@ -85,10 +90,15 @@ def unpack(pack_dir: Path, dest: Path) -> None:
 
 
 class Packer:
-    """Pack each new checkpoint. LeRobot moves the `last` link only after a checkpoint is complete."""
+    """Pack each new checkpoint. LeRobot moves the `last` link only after a checkpoint is complete.
 
-    def __init__(self, checkpoints: Path, packs: Path, done_step: int = 0):
+    The one of `final_step` is packed without the optimizer state, two thirds of its size: only
+    evaluation follows it.
+    """
+
+    def __init__(self, checkpoints: Path, packs: Path, done_step: int = 0, final_step: int = 0):
         self.checkpoints, self.packs, self.done_step = checkpoints, packs, done_step
+        self.final_step = final_step
 
     def poll(self) -> None:
         last = self.checkpoints / "last"
@@ -98,7 +108,8 @@ class Packer:
         step = int(step_dir.name)
         if step <= self.done_step:
             return
-        pack(step_dir, self.packs, f"ckpt-{step:07d}")
+        skip = "training_state" if step == self.final_step else ""
+        pack(step_dir, self.packs, f"ckpt-{step:07d}", skip=skip)
         self.done_step = step
         # Keep the previous pack: the laptop may still be fetching it.
         for old in sorted(self.packs.glob("ckpt-*"))[:-2]:
@@ -106,16 +117,21 @@ class Packer:
 
 
 def train_command(out: Path, a: argparse.Namespace) -> list[str]:
-    cmd = act.train_command(str(out), a.steps, a.log_freq, a.batch, a.workers, a.device)
+    cmd = act.train_command(str(out), a.steps, a.log_freq, a.batch, a.workers, a.device, a.policy)
     drop = ("--seed=", "--save_freq=", "--job_name=")
     kept = [c for c in cmd if not c.startswith(drop)]
-    return [*kept, f"--seed={a.seed}", f"--save_freq={a.save_freq}", f"--job_name=act_seed{a.seed}"]
+    name = f"--job_name={a.policy}_seed{a.seed}"
+    return [*kept, f"--seed={a.seed}", f"--save_freq={a.save_freq}", name, *a.train_arg]
 
 
 def parse(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser()
     p.add_argument("--root", type=Path, default=Path("/content/job"))
     p.add_argument("--seed", type=int, required=True)
+    p.add_argument("--policy", choices=list(TRAIN_LIMIT_S), default="act")
+    p.add_argument(
+        "--train-arg", action="append", default=[], help="passed to lerobot-train; rehearsals only"
+    )
     p.add_argument("--steps", type=int, default=100_000)
     p.add_argument("--save-freq", type=int, default=20_000)
     p.add_argument("--log-freq", type=int, default=200)
@@ -124,19 +140,26 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--episodes", type=int, default=50)
     p.add_argument("--eval-batch", type=int, default=10)
     p.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
-    p.add_argument("--train-limit-s", type=float, default=4.5 * 3600)
+    p.add_argument("--train-limit-s", type=float, help="default: depends on the policy")
+    p.add_argument("--release-after-s", type=int, default=0, help="the VM gives itself back after this time")
     p.add_argument(
         "--resume-step", type=int, default=0, help="continue from the pack uploaded to root/resume"
     )
-    return p.parse_args(argv)
+    a = p.parse_args(argv)
+    a.train_limit_s = a.train_limit_s or TRAIN_LIMIT_S[a.policy]
+    return a
 
 
 def main(argv: list[str] | None = None) -> int:
     a = parse(argv)
+    if a.release_after_s:
+        act.release_vm_after(a.release_after_s)
+    install = act.install_commands(a.device, a.policy)
     out, packs = a.root / "train", a.root / "packs"
     packs.mkdir(parents=True, exist_ok=True)
     status: dict = {"state": "running", "stage": "install", "seed": a.seed, "steps": a.steps}
-    status |= {"host": act.host_block(), "lerobot": act.LEROBOT, "resumed_from": a.resume_step}
+    status |= {"host": act.host_block(), "lerobot": install[-1][-1], "resumed_from": a.resume_step}
+    status |= {"policy": a.policy} | ({"train_arg": a.train_arg} if a.train_arg else {})
     status |= {"dataset": f"{act.DATASET}@{act.DATASET_REVISION}", "batch": a.batch}
     status_path = a.root / "status.json"
 
@@ -144,7 +167,7 @@ def main(argv: list[str] | None = None) -> int:
         status["stage"] = name
         write_json(status_path, status)
 
-    packer = Packer(out / "checkpoints", packs, a.resume_step)
+    packer = Packer(out / "checkpoints", packs, a.resume_step, a.steps)
     finished = threading.Event()
 
     def watch() -> None:
@@ -157,7 +180,7 @@ def main(argv: list[str] | None = None) -> int:
     watcher = threading.Thread(target=watch, daemon=True)
     try:
         stage("install")
-        status["install_s"] = round(sum(act.run(c, 900) for c in act.install_commands(a.device)), 1)
+        status["install_s"] = round(sum(act.run(c, 900) for c in install), 1)
         final = a.root / "final"
         final.mkdir(exist_ok=True)
         frozen = subprocess.run(act.freeze_command(), capture_output=True, text=True, check=True).stdout

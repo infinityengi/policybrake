@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-25
+- docs: diffusion protocol for M2 fixed in the spec: one seed, batch 8, 100,000 steps
+- feat: the resumable training job also trains the diffusion policy (`just diffusion-train SEED`)
+- fix: the launcher holds a notebook connection during checkpoint uploads, resends hung commands, checks the time
+  limit during long downloads, and the VM gives itself back if the laptop is gone
+
 ## 2026-12-24
 - results: diffusion policy timed on an L4, 0.286 s per training step at batch 8, about 22 units per 100,000 steps
 - results: held-transfer re-scoring of the M1 policies, 84/150 (56.0%, exact 95% interval 47.7-64.1%); 148 of 150 standard outcomes match M1

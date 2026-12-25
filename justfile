@@ -21,6 +21,16 @@ act-train SEED *ARGS:
     systemd-inhibit --what=sleep:idle --mode=block --who=policybrake --why="ACT training" \
         python3 scripts/colab/launch_act.py --seed {{SEED}} {{ARGS}}
 
+# the same rehearsal for the diffusion policy, with a small network so that checkpoints stay small
+diffusion-rehearse *ARGS:
+    just act-rehearse --policy diffusion --tag rehearse-diffusion \
+        "'--train-arg=--policy.down_dims=[64,128,256]'" {{ARGS}}
+
+# train and evaluate the diffusion policy for one seed on a Colab L4 (about 24 units); run it again to resume
+diffusion-train SEED *ARGS:
+    systemd-inhibit --what=sleep:idle --mode=block --who=policybrake --why="diffusion training" \
+        python3 scripts/colab/launch_act.py --policy diffusion --seed {{SEED}} {{ARGS}}
+
 # record demo videos of a trained policy on a Colab CPU machine (a few hundredths of a unit)
 act-demo SEED EPISODES="4":
     scripts/colab/run_demo.sh {{SEED}} {{EPISODES}}

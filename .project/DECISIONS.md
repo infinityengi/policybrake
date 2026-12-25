@@ -2,6 +2,12 @@
 
 Newest first. Context → decision → alternatives → consequences, 5–10 lines each.
 
+## 2026-12-25: one diffusion seed for M2
+- Context: three seeds of both policies need about 125 Colab units (estimate), and about 91 are above the reserve.
+- Decision (Om): train one diffusion seed. It is tested alongside the ACT policy of the same seed, 0.
+- Alternatives: three seeds (over budget); fewer training steps (no longer comparable with M1).
+- Consequences: no claim about variation between diffusion training runs or about policy types in general.
+
 ## 2026-12-21: detached Colab training with checkpoints fetched to the laptop
 - Context: a full ACT run takes over 3 h; `colab run` loses everything if the connection or the VM goes.
 - Decision: a detached job on the VM, a polling launcher on the laptop, checkpoints in checksummed 48 MB parts.

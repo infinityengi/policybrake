@@ -1,7 +1,15 @@
-# Handoff (updated 2026-12-24 21:15, by Claude Code)
+# Handoff (updated 2026-12-25 04:25, by Claude Code)
 
 ## Now: held-transfer re-scoring done; next is M2
 
+> **25 Dec 04:25, ready for the diffusion run; waiting for Om's OK to spend about 24 units.** Om chose one seed. The protocol is
+> fixed in SPEC, and `just diffusion-train 0` trains, saves, resumes and evaluates. The CPU rehearsal with a small network
+> passed, including a stopped VM and a killed launcher (0.03 units, balance 181.26, 0 assignments).
+> - Not tested: full-size 3 GB checkpoints, and the job on an L4.
+> - The laptop seemed to be on a phone hotspot (gateway 172.20.10.1); one rehearsal download ran at 0.74 MB/s. The run downloads
+>   about 14 GB and needs 0.6 MB/s, so use a proper network.
+> - After the run: add the result to README, PLAN and STATUS; then fix shift levels and violation definitions in SPEC.
+>
 > **24 Dec 21:15, done.** Held transfer 84/150 (26, 34, 24 of 50). Last batch cost 0.22 units (182.37 -> 182.15), 0 assignments after. The held connection worked on a real L4, but only for 6 minutes, so it is not yet shown to prevent the 26-34 min losses. README, PLAN, STATUS, CHANGELOG and the figure are updated.
 > - Open: the 152.6 unit drop of 22-23 Dec is still mostly unexplained; Om should check the Colab usage page before M2 spending.
 > - M2 timing done 24 Dec 21:40: `results/diffusion-timing.json`, estimates in `docs/PLAN.md`. Balance 181.29, 0 assignments. Three diffusion seeds do not fit the budget.

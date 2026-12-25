@@ -35,6 +35,16 @@ Cube friction, cube mass, camera pose, and action delay. Levels are fixed before
 - 50 nominal episodes per training seed, simulator seeds 1000-1049, the same for every policy.
 - These simulator seeds are for the baseline only. Calibration uses 2000 and up, the protected test 3000 and up.
 
+## M2 diffusion protocol (fixed on 25 Dec 2026, before any full diffusion run)
+- Diffusion policy with LeRobot 0.7.1 defaults, batch 8, 100,000 steps, training seed 0 only.
+- Batch 8 matches ACT and is the only size measured to fit: batch 64 ran out of memory on the L4. Equal steps
+  do not mean equal compute: one diffusion step took 2.4 times as long as one ACT step.
+- Only the final checkpoint is evaluated, on 50 nominal episodes, simulator seeds 1000-1049, scored as in M1.
+- It is compared with the ACT policy of training seed 0, chosen for the matching seed and not for its success.
+- One training seed cannot show how much results vary between training runs. Reports must say so and must not
+  claim that one policy type is better in general.
+- If training fails, it continues from the last checkpoint. A finished run is not repeated because of its result.
+
 ## Metrics
 Success definitions (added 22 Dec 2026, before any M2 run; M1 used the standard rule only):
 - Standard: gym-aloha reward 4 at any step, i.e. the left gripper touches the cube while the cube is off the

@@ -25,16 +25,20 @@ SESSIONS = Path.home() / ".config" / "colab-cli" / "sessions.json"
 ROOT = "/content/job"
 MIN_BALANCE = 90.0
 STALE_S = 180.0
+# VM time for one seed: training, evaluation, setup and about an hour to spare.
+MAX_HOURS = {"act": 4.4, "diffusion": 9.5}
 
 START = """
 import pathlib, subprocess, sys
 root = pathlib.Path("/content/job")
-log = open(root / "log.txt", "a")
-p = subprocess.Popen([sys.executable, "-u", "/content/act_job.py", *{args!r}], stdout=log,
-                     stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True,
-                     cwd="/content")
-(root / "pid").write_text(str(p.pid))
-print("STARTED", p.pid)
+pid = root / "pid"
+if not pid.exists():  # this cell may be sent twice
+    log = open(root / "log.txt", "a")
+    p = subprocess.Popen([sys.executable, "-u", "/content/act_job.py", *{args!r}], stdout=log,
+                         stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True,
+                         cwd="/content")
+    pid.write_text(str(p.pid))
+print("STARTED", pid.read_text())
 """
 
 # Colab took back two L4 VMs without a live notebook connection for 20 to 30 minutes (21 Dec 2026).
@@ -73,6 +77,15 @@ while root.exists() and (ended is None or time.time() - ended < 3600):
         print("HOLD", repr(e))
     print(".", end="", flush=True)
     time.sleep({every})
+"""
+
+# The same precaution while a checkpoint is uploaded, which can take over an hour. The job starts after it.
+UPLOAD_HOLD = """
+import pathlib, time
+until = time.time() + 3 * 3600
+while time.time() < until and not pathlib.Path("/content/job/uploaded").exists():
+    print(".", end="", flush=True)
+    time.sleep(10)
 """
 
 
@@ -116,6 +129,7 @@ class Run:
         self.packs = self.dir / "packs"
         self.packs.mkdir(parents=True, exist_ok=True)
         self.line: subprocess.Popen | None = None
+        self.tick = time.monotonic()
         self.state_path = self.dir / "launcher.json"
         self.state = {"vm_s": 0.0, "vms": 0}
         if self.state_path.exists():
@@ -123,6 +137,15 @@ class Run:
 
     def save(self) -> None:
         act_job.write_json(self.state_path, self.state)
+
+    def spend(self) -> None:
+        """Count the VM time since the last call and stop at the limit."""
+        now = time.monotonic()
+        self.state["vm_s"] += now - self.tick
+        self.tick = now
+        self.save()
+        if self.state["vm_s"] > self.a.max_hours * 3600:
+            raise SystemExit(f"stopped: {self.a.max_hours} h VM limit reached; checkpoints are kept")
 
     def fetched(self) -> list[Path]:
         return sorted(m.parent for m in self.packs.glob("ckpt-*/manifest.json"))
@@ -146,10 +169,11 @@ class Run:
         # The endpoint lets us release the VM even if the CLI forgets the session name.
         self.state["endpoint"] = (self.session() or {}).get("endpoint")
         self.state["vms"] += 1
+        self.tick = time.monotonic()  # waiting for a machine is free
         self.save()
         say(f"VM {self.state['vms']} ready")
 
-    def connect(self) -> bool:
+    def connect(self, cell: str = HOLD) -> bool:
         """Keep one live notebook connection open. Return True if a new one had to be started."""
         if self.line and self.line.poll() is None:
             return False
@@ -157,7 +181,7 @@ class Run:
         with open(self.dir / "connection.log", "a") as log:
             cmd = ["colab", "exec", "-s", self.name, "--timeout", "0"]
             self.line = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=log, stderr=log, text=True)
-        self.line.stdin.write(HOLD.replace("{every}", "10"))
+        self.line.stdin.write(cell.replace("{every}", "10"))
         self.line.stdin.close()
         return True
 
@@ -170,6 +194,18 @@ class Run:
                 if n == 5:
                     raise
                 say(f"upload try {n} of {local.name} failed:", str(e)[-120:])
+                time.sleep(min(10, self.a.poll_s))
+
+    def vm_exec(self, code: str) -> None:
+        """Run a short cell that is safe to repeat. `colab exec` can hang far beyond its own timeout."""
+        for n in range(1, 4):
+            try:
+                colab("exec", "-s", self.name, "--timeout", "60", stdin=code, limit_s=90)
+                return
+            except CommandFailed as e:
+                if n == 3:
+                    raise
+                say(f"command try {n} failed:", str(e)[-120:])
                 time.sleep(min(10, self.a.poll_s))
 
     def release(self) -> None:
@@ -186,10 +222,13 @@ class Run:
 
     def start_job(self) -> None:
         make = f"import pathlib; pathlib.Path('{ROOT}/resume').mkdir(parents=True, exist_ok=True)"
-        colab("exec", "-s", self.name, "--timeout", "60", stdin=make)
+        self.vm_exec(make)
         for f in ("act_timing.py", "act_job.py"):
             self.upload(HERE / f, f"/content/{f}")
         args = ["--seed", str(self.a.seed), "--device", self.a.device, *self.extra]
+        # In case the laptop dies. Its own limit comes an hour earlier.
+        left = int(self.a.max_hours * 3600 - self.state["vm_s"]) + 3600
+        args += ["--policy", self.a.policy, "--release-after-s", str(left)]
         packs = self.fetched()
         if packs:
             step = int(packs[-1].name.split("-")[1])
@@ -198,10 +237,17 @@ class Run:
             small = self.dir / "upload"
             act_job.resplit(packs[-1], small, 8 * 1024 * 1024)
             for f in sorted(small.iterdir()):
+                self.connect(UPLOAD_HOLD)
                 self.upload(f, f"{ROOT}/resume/{f.name}")
+                self.spend()
+            self.upload(small / "manifest.json", f"{ROOT}/uploaded")
             shutil.rmtree(small)
+            try:
+                self.line.wait(timeout=60)
+            except subprocess.TimeoutExpired as e:
+                raise CommandFailed("the notebook is still busy after the upload") from e
             args += ["--resume-step", str(step)]
-        colab("exec", "-s", self.name, "--timeout", "60", stdin=START.format(args=args))
+        self.vm_exec(START.format(args=args))
         say("job started:", *args)
 
     def fetch(self, manifest: dict) -> None:
@@ -217,11 +263,14 @@ class Run:
                 colab("download", "-s", self.name, remote, str(local))
                 if hashlib.sha256(local.read_bytes()).hexdigest() != p["sha256"]:
                     raise CommandFailed(f"checksum mismatch: {local}")
+                self.spend()  # a 3 GB checkpoint takes most of an hour
         act_job.write_json(dest / "manifest.json", manifest)
         mb = sum(p["bytes"] for p in manifest["parts"]) / 1e6
         say(f"fetched {manifest['name']}: {mb:.0f} MB in {time.monotonic() - start:.0f} s")
-        for old in self.fetched()[:-1]:
-            shutil.rmtree(old)
+        if manifest["name"].startswith("ckpt-"):
+            for old in self.packs.glob("ckpt-*"):  # also those cut off by a lost VM
+                if old != dest:
+                    shutil.rmtree(old)
 
     def read_probe(self) -> dict | None:
         """Fetch the state file. None when the watching cell has not written it lately."""
@@ -250,14 +299,8 @@ class Run:
 
     def follow(self) -> dict:
         """Poll until the job ends. Return its final status."""
-        tick = time.monotonic()
         while True:
-            now = time.monotonic()
-            self.state["vm_s"] += now - tick
-            tick = now
-            self.save()
-            if self.state["vm_s"] > self.a.max_hours * 3600:
-                raise SystemExit(f"stopped: {self.a.max_hours} h VM limit reached; checkpoints are kept")
+            self.spend()
             try:
                 r = self.probe()
                 (self.dir / "tail.txt").write_text(r["tail"])
@@ -305,14 +348,18 @@ class Run:
 def parse(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[str]]:
     p = argparse.ArgumentParser(epilog="other options are passed to act_job.py")
     p.add_argument("--seed", type=int, required=True)
-    p.add_argument("--tag", default="act", help="names the session and the output folder")
+    p.add_argument("--policy", choices=list(MAX_HOURS), default="act")
+    p.add_argument("--tag", help="names the session and the output folder; default: the policy")
     p.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
-    p.add_argument("--max-hours", type=float, default=4.4, help="VM time for this seed, all VMs together")
+    p.add_argument("--max-hours", type=float, help="VM time for this seed, all VMs together")
     p.add_argument("--max-vms", type=int, default=8)
     p.add_argument("--tries", type=int, default=120)
     p.add_argument("--retry-s", type=float, default=300)
     p.add_argument("--poll-s", type=float, default=120)
-    return p.parse_known_args(argv)
+    a, extra = p.parse_known_args(argv)
+    a.tag = a.tag or a.policy
+    a.max_hours = a.max_hours or MAX_HOURS[a.policy]
+    return a, extra
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -347,7 +394,7 @@ def main(argv: list[str] | None = None) -> int:
         say("FAILED", status.get("error"), "- see", run.dir / "log.txt")
         return 1
     result = run.finish(status)
-    out = REPO / "results" / f"act-seed{a.seed}.json" if a.tag == "act" else run.dir / "result.json"
+    out = REPO / "results" / f"{a.tag}-seed{a.seed}.json" if a.tag == a.policy else run.dir / "result.json"
     out.write_text(json.dumps(result, indent=2) + "\n")
     say(f"done, balance {balance()}, result {out}")
     print(json.dumps(result["overall"]))

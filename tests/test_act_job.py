@@ -10,6 +10,7 @@ import pytest
 COLAB = Path(__file__).parents[1] / "scripts" / "colab"
 sys.path.insert(0, str(COLAB))
 import act_job  # noqa: E402
+import launch_act  # noqa: E402
 
 # Replaces the slow commands on the fake VM. "Training" writes checkpoints like LeRobot does.
 STUB = """
@@ -43,7 +44,8 @@ per = [{"metrics": {"successes": [True, False]}}]
 (out / "eval_info.json").write_text(json.dumps({"overall": {"pc_success": 50.0}, "per_task": per}))
 '''
 _train, _eval, _resume = train_command, eval_command, resume_command
-def install_commands(device): return [[sys.executable, "-c", "print('installed')"]]
+def install_commands(*a): return [[sys.executable, "-c", "print('installed')", LEROBOT]]
+def release_vm_after(s): Path(os.environ["HOME"], "release_s").write_text(str(s))
 def freeze_command(): return [sys.executable, "-c", "print('torch==0')"]
 def train_command(*a): return [sys.executable, "-c", FAKE_TRAIN, *_train(*a)[1:]]
 def resume_command(*a): return [sys.executable, "-c", FAKE_TRAIN, *_resume(*a)[1:]]
@@ -78,8 +80,13 @@ if not sessions.exists(): print(f"[colab] Session '{{args[1]}}' not found."); sy
 if cmd == "exec":
     code = sys.stdin.read().replace("/content", str(vm))
     code = code.replace("time.sleep(10)", "time.sleep(0.2)")
-    sys.exit(subprocess.run([sys.executable, "-c", code]).returncode)
+    (tmp / "busy").touch()
+    done = subprocess.run([sys.executable, "-c", code]).returncode
+    (tmp / "busy").unlink(missing_ok=True)
+    sys.exit(done)
 if cmd == "upload":
+    if "/resume/part-" in args[3]:
+        with open(tmp / "held", "a") as f: f.write("yes " if (tmp / "busy").exists() else "no ")
     if args[2].endswith("part-000") and not (tmp / "refused").exists():
         (tmp / "refused").touch(); print("[colab] Upload failed: write timed out"); sys.exit(1)
     dest = local(args[3]); shutil.copy(args[2], dest)
@@ -129,6 +136,8 @@ def test_full_run_survives_a_lost_vm(tmp_path):
     assert (out / "policy/train_config.json").exists() and (out / "final/packages.txt").exists()
     assert not (out / "packs").exists()
     assert not (tmp_path / "vm").exists()  # released
+    # The checkpoint upload can take over an hour; VMs without a connection were lost after 26-34 minutes.
+    assert (tmp_path / "held").read_text().split()[-1] == "yes"
 
 
 def test_refuses_a_low_balance(tmp_path):
@@ -167,3 +176,109 @@ def test_vm_time_limit_keeps_the_checkpoint_and_releases_the_vm(tmp_path):
     assert p.returncode != 0 and "limit reached" in p.stderr
     assert list((tmp_path / "repo/.local/act/seed3/packs").glob("ckpt-*/manifest.json"))
     assert not (tmp_path / "vm").exists()
+
+
+def test_diffusion_run_survives_a_lost_vm(tmp_path):
+    (tmp_path / "lose").touch()
+    p = launch(tmp_path, "--policy", "diffusion")
+    assert p.returncode == 0, p.stdout + p.stderr
+    result = json.loads((tmp_path / "repo/results/diffusion-seed3.json").read_text())
+    assert result["policy"] == "diffusion" and result["vms"] == 2
+    out = tmp_path / "repo/.local/diffusion/seed3"
+    config = json.loads((out / "policy/train_config.json").read_text())
+    assert config["policy.type"] == "diffusion"
+    assert not (tmp_path / "repo/results/act-seed3.json").exists()
+    # The VM gives itself back an hour after the launcher's own limit.
+    assert 9.5 * 3600 < int((tmp_path / "home/release_s").read_text()) <= 10.5 * 3600
+
+
+def test_diffusion_train_command_and_limits():
+    a = act_job.parse(["--seed", "0", "--policy", "diffusion", "--train-arg=--policy.down_dims=[64,128]"])
+    cmd = act_job.train_command(Path("o"), a)
+    assert "--policy.type=diffusion" in cmd and "--job_name=diffusion_seed0" in cmd
+    assert "--batch_size=8" in cmd and "--steps=100000" in cmd
+    assert cmd[-1] == "--policy.down_dims=[64,128]"
+    # 100,000 steps at the measured 0.286 s take 7.9 h.
+    assert a.train_limit_s == 9 * 3600
+    assert act_job.parse(["--seed", "0"]).train_limit_s == 4.5 * 3600
+    assert launch_act.parse(["--seed", "0", "--policy", "diffusion"])[0].max_hours == 9.5
+    act = launch_act.parse(["--seed", "0"])[0]
+    assert (act.max_hours, act.tag) == (4.4, "act")
+
+
+def test_only_the_final_checkpoint_is_packed_without_optimizer_state(tmp_path):
+    ckpts = tmp_path / "checkpoints"
+    packer = act_job.Packer(ckpts, tmp_path / "packs", final_step=40)
+    for step in ("000020", "000040"):
+        for part in ("pretrained_model", "training_state"):
+            (ckpts / step / part).mkdir(parents=True)
+            (ckpts / step / part / "data").write_text(step)
+        (ckpts / "last").unlink(missing_ok=True)
+        (ckpts / "last").symlink_to(step)
+        packer.poll()
+        act_job.unpack(tmp_path / f"packs/ckpt-0{step}", tmp_path / "out")
+    assert (tmp_path / "out/000020/training_state/data").exists()
+    assert (tmp_path / "out/000040/pretrained_model/data").read_text() == "000040"
+    assert not (tmp_path / "out/000040/training_state").exists()
+
+
+def fake_download(monkeypatch, tmp_path):
+    monkeypatch.setattr(launch_act, "REPO", tmp_path)
+    monkeypatch.setattr(launch_act, "colab", lambda *a, **k: Path(a[4]).write_bytes(b"x"))
+    run = launch_act.Run(*launch_act.parse(["--seed", "0", "--max-hours", "1"]))
+    part = {"bytes": 1, "sha256": act_job.hashlib.sha256(b"x").hexdigest()}
+    parts = [part | {"file": f"part-{i:03d}"} for i in range(3)]
+    return run, {"name": "ckpt-0000040", "parts": parts}
+
+
+def test_time_limit_also_holds_during_a_long_download(tmp_path, monkeypatch):
+    run, manifest = fake_download(monkeypatch, tmp_path)
+    run.tick = launch_act.time.monotonic() - 3601
+    with pytest.raises(SystemExit, match="limit reached"):
+        run.fetch(manifest)
+    assert len(list((run.packs / "ckpt-0000040").glob("part-*"))) == 1
+
+
+def test_a_fetched_checkpoint_replaces_older_and_unfinished_ones(tmp_path, monkeypatch):
+    run, manifest = fake_download(monkeypatch, tmp_path)
+    run.tick = launch_act.time.monotonic()
+    (run.packs / "ckpt-0000010").mkdir()
+    (run.packs / "ckpt-0000010/manifest.json").write_text("{}")
+    (run.packs / "ckpt-0000020").mkdir()  # cut off by a lost VM: no manifest
+    run.fetch(manifest)
+    assert [d.name for d in run.packs.iterdir()] == ["ckpt-0000040"]
+
+
+def test_waiting_for_a_machine_does_not_count_as_vm_time(tmp_path, monkeypatch):
+    run, _ = fake_download(monkeypatch, tmp_path)
+    monkeypatch.setattr(launch_act, "colab", lambda *a, **k: "")
+    monkeypatch.setattr(run, "session", lambda: None)
+    run.tick = launch_act.time.monotonic() - 9 * 3600
+    run.new_vm()
+    run.spend()
+    assert run.state["vm_s"] < 60
+
+
+def test_a_hung_vm_command_is_cut_off_and_sent_again(tmp_path, monkeypatch):
+    run, _ = fake_download(monkeypatch, tmp_path)
+    limits = []
+
+    def hangs_once(*args, limit_s=600, **kwargs):
+        limits.append(limit_s)
+        if len(limits) == 1:
+            raise launch_act.CommandFailed("colab exec took over 90 s")
+
+    monkeypatch.setattr(launch_act, "colab", hangs_once)
+    monkeypatch.setattr(launch_act.time, "sleep", lambda s: None)
+    run.vm_exec("print()")
+    assert limits == [90, 90]
+
+
+def test_start_sent_twice_starts_one_job(tmp_path):
+    (tmp_path / "job").mkdir()
+    (tmp_path / "act_job.py").write_text("import time; print('ran', flush=True); time.sleep(3)")
+    code = launch_act.START.format(args=[]).replace("/content", str(tmp_path))
+    first, second = (
+        subprocess.run([sys.executable, "-c", code], capture_output=True, text=True).stdout for _ in range(2)
+    )
+    assert first == second and first.startswith("STARTED")
