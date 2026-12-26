@@ -44,6 +44,9 @@ Cube friction, cube mass, camera pose, and action delay. Levels are fixed before
 - One training seed cannot show how much results vary between training runs. Reports must say so and must not
   claim that one policy type is better in general.
 - If training fails, it continues from the last checkpoint. A finished run is not repeated because of its result.
+- Deviation, 26 Dec 2026: the first run finished (39/50), but its policy was lost before it was downloaded.
+  Training continues from its checkpoint of step 40,000, which gives a different final policy. Both scores are
+  reported, and the new policy is used for M2 whichever score is higher. Decided before the new run started.
 
 ## Metrics
 Success definitions (added 22 Dec 2026, before any M2 run; M1 used the standard rule only):

@@ -6,6 +6,7 @@ If this launcher was killed, starting it again attaches to the VM that is still 
 """
 
 import argparse
+import fcntl
 import hashlib
 import json
 import re
@@ -27,6 +28,13 @@ MIN_BALANCE = 90.0
 STALE_S = 180.0
 # VM time for one seed: training, evaluation, setup and about an hour to spare.
 MAX_HOURS = {"act": 4.4, "diffusion": 9.5}
+# Extra VM time to download a finished policy. On 26 Dec 2026 a VM was released with the only copy of one.
+GRACE_HOURS = 2.0
+NO_NEWS_S = 1800.0  # without news for this long, the job may have finished
+# A connection can hang unnoticed when the laptop changes networks (seen on 26 Dec 2026), so it is replaced
+# regularly, well before the 20 minutes after which Colab took back unconnected VMs.
+RECONNECT_S = 600.0
+FETCH_SLICE_S = 600.0  # a slow download pauses after this time to look for something newer
 
 START = """
 import pathlib, subprocess, sys
@@ -43,8 +51,8 @@ print("STARTED", pid.read_text())
 
 # Colab took back two L4 VMs without a live notebook connection for 20 to 30 minutes (21 Dec 2026).
 # The cause is not known, so as a precaution the launcher keeps one connection open to this cell,
-# which stays busy until an hour after the job ends. It writes the state to a file: a busy kernel
-# cannot answer other cells.
+# which stays busy for an hour after the job ends, or longer if there is a policy to fetch. It writes the
+# state to a file: a busy kernel cannot answer other cells.
 HOLD = """
 import json, pathlib, time
 root = pathlib.Path("/content/job")
@@ -65,14 +73,16 @@ def snapshot():
     packs = [read(m) for m in sorted(root.glob("packs/*/manifest.json"))]
     return dict(time=time.time(), alive=alive, status=read(root / "status.json"), packs=packs,
                 tail=tail.decode(errors="replace"))
-ended = None
-while root.exists() and (ended is None or time.time() - ended < 3600):
+ended, linger = None, 3600
+while root.exists() and (ended is None or time.time() - ended < linger):
     try:
         found = snapshot()
         (root / "probe.tmp").write_text(json.dumps(found))
         (root / "probe.tmp").replace(root / "probe.json")
         if found["alive"] is False and ended is None:
             ended = time.time()
+            if (found["status"] or {}).get("state") == "done":
+                linger = 12 * 3600  # the VM releases itself before that
     except Exception as e:
         print("HOLD", repr(e))
     print(".", end="", flush=True)
@@ -129,9 +139,9 @@ class Run:
         self.packs = self.dir / "packs"
         self.packs.mkdir(parents=True, exist_ok=True)
         self.line: subprocess.Popen | None = None
-        self.tick = time.monotonic()
+        self.tick = self.seen = time.monotonic()
         self.state_path = self.dir / "launcher.json"
-        self.state = {"vm_s": 0.0, "vms": 0}
+        self.state = {"vm_s": 0.0, "vms": 0, "finished": False}
         if self.state_path.exists():
             self.state |= json.loads(self.state_path.read_text())
 
@@ -144,8 +154,11 @@ class Run:
         self.state["vm_s"] += now - self.tick
         self.tick = now
         self.save()
-        if self.state["vm_s"] > self.a.max_hours * 3600:
-            raise SystemExit(f"stopped: {self.a.max_hours} h VM limit reached; checkpoints are kept")
+        hours = self.a.max_hours
+        if self.state["finished"] or now - self.seen > NO_NEWS_S:
+            hours += GRACE_HOURS
+        if self.state["vm_s"] > hours * 3600:
+            raise SystemExit(f"stopped: {hours} h VM limit reached; checkpoints are kept")
 
     def fetched(self) -> list[Path]:
         return sorted(m.parent for m in self.packs.glob("ckpt-*/manifest.json"))
@@ -168,19 +181,27 @@ class Run:
                 time.sleep(self.a.retry_s)
         # The endpoint lets us release the VM even if the CLI forgets the session name.
         self.state["endpoint"] = (self.session() or {}).get("endpoint")
+        old = self.packs / "final"
+        if old.exists():  # scores of a policy that was lost with its VM: the next one is a different policy
+            old.rename(self.dir / f"lost-final-{self.state['vms']}")
         self.state["vms"] += 1
-        self.tick = time.monotonic()  # waiting for a machine is free
+        self.state["finished"] = False
+        self.tick = self.seen = time.monotonic()  # waiting for a machine is free
         self.save()
         say(f"VM {self.state['vms']} ready")
 
     def connect(self, cell: str = HOLD) -> bool:
         """Keep one live notebook connection open. Return True if a new one had to be started."""
         if self.line and self.line.poll() is None:
-            return False
+            if time.monotonic() - self.line_since < RECONNECT_S:
+                return False
+            self.line.kill()
+            self.line.wait()
         say("opening the notebook connection")
         with open(self.dir / "connection.log", "a") as log:
             cmd = ["colab", "exec", "-s", self.name, "--timeout", "0"]
             self.line = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=log, stderr=log, text=True)
+        self.line_since = time.monotonic()
         self.line.stdin.write(cell.replace("{every}", "10"))
         self.line.stdin.close()
         return True
@@ -226,16 +247,14 @@ class Run:
         for f in ("act_timing.py", "act_job.py"):
             self.upload(HERE / f, f"/content/{f}")
         args = ["--seed", str(self.a.seed), "--device", self.a.device, *self.extra]
-        # In case the laptop dies. Its own limit comes an hour earlier.
-        left = int(self.a.max_hours * 3600 - self.state["vm_s"]) + 3600
-        args += ["--policy", self.a.policy, "--release-after-s", str(left)]
+        args += ["--policy", self.a.policy]
         packs = self.fetched()
         if packs:
             step = int(packs[-1].name.split("-")[1])
             say(f"uploading the checkpoint of step {step}")
-            # The CLI allows about 30 s per file, too short for a 48 MB part on a slow uplink.
+            # The CLI allows about 30 s per file. Older checkpoints have parts of 48 MB.
             small = self.dir / "upload"
-            act_job.resplit(packs[-1], small, 8 * 1024 * 1024)
+            act_job.resplit(packs[-1], small, act_job.PART_BYTES)
             for f in sorted(small.iterdir()):
                 self.connect(UPLOAD_HOLD)
                 self.upload(f, f"{ROOT}/resume/{f.name}")
@@ -247,16 +266,21 @@ class Run:
             except subprocess.TimeoutExpired as e:
                 raise CommandFailed("the notebook is still busy after the upload") from e
             args += ["--resume-step", str(step)]
+        # In case the laptop dies. The launcher's last limit comes ten minutes earlier.
+        self.spend()
+        left = int((self.a.max_hours + GRACE_HOURS) * 3600 - self.state["vm_s"]) + 600
+        args += ["--release-after-s", str(left)]
         self.vm_exec(START.format(args=args))
         say("job started:", *args)
 
-    def fetch(self, manifest: dict) -> None:
+    def fetch(self, manifest: dict) -> bool:
+        """Download a pack. Return False after a time slice; the next call goes on from there."""
         dest = self.packs / manifest["name"]
         if (dest / "manifest.json").exists():
-            return
+            return True
         dest.mkdir(exist_ok=True)
         start = time.monotonic()
-        for p in manifest["parts"]:
+        for n, p in enumerate(manifest["parts"], 1):
             local = dest / p["file"]
             if not (local.exists() and hashlib.sha256(local.read_bytes()).hexdigest() == p["sha256"]):
                 remote = f"{ROOT}/packs/{manifest['name']}/{p['file']}"
@@ -264,6 +288,9 @@ class Run:
                 if hashlib.sha256(local.read_bytes()).hexdigest() != p["sha256"]:
                     raise CommandFailed(f"checksum mismatch: {local}")
                 self.spend()  # a 3 GB checkpoint takes most of an hour
+                if n < len(manifest["parts"]) and time.monotonic() - start >= FETCH_SLICE_S:
+                    say(f"{manifest['name']}: {n} of {len(manifest['parts'])} parts")
+                    return False
         act_job.write_json(dest / "manifest.json", manifest)
         mb = sum(p["bytes"] for p in manifest["parts"]) / 1e6
         say(f"fetched {manifest['name']}: {mb:.0f} MB in {time.monotonic() - start:.0f} s")
@@ -271,6 +298,7 @@ class Run:
             for old in self.packs.glob("ckpt-*"):  # also those cut off by a lost VM
                 if old != dest:
                     shutil.rmtree(old)
+        return True
 
     def read_probe(self) -> dict | None:
         """Fetch the state file. None when the watching cell has not written it lately."""
@@ -303,18 +331,25 @@ class Run:
             self.spend()
             try:
                 r = self.probe()
+                self.seen = time.monotonic()
                 (self.dir / "tail.txt").write_text(r["tail"])
                 steps = re.findall(r"(\d+)/\d+ \[[^\]]*\]INFO[^\n]*?loss:(\S+)", r["tail"])
                 status = r["status"] or {}
                 at = f"step {steps[-1][0]} loss {steps[-1][1]}" if steps else ""
                 say(f"{self.state['vm_s'] / 3600:.2f} h", status.get("stage", "starting"), at)
+                if status.get("state") == "done":
+                    self.state["finished"] = True
+                    act_job.write_json(self.dir / "status.json", status)
+                    # The scores are small, the policy has 1 GB.
+                    if not self.fetch(next(m for m in r["packs"] if m["name"] == "final")):
+                        continue
                 # Newest first: an older checkpoint is useless once a newer one is here.
                 have = {p.name for p in self.fetched()}
                 ckpts = [m for m in r["packs"] if m["name"].startswith("ckpt-")]
                 if ckpts and ckpts[-1]["name"] > max(have, default=""):
-                    self.fetch(ckpts[-1])
+                    if not self.fetch(ckpts[-1]):
+                        continue
                 if status.get("state") == "done":
-                    self.fetch(next(m for m in r["packs"] if m["name"] == "final"))
                     return status
                 if status.get("state") == "failed" or r["alive"] is False:
                     colab("download", "-s", self.name, f"{ROOT}/log.txt", str(self.dir / "log.txt"))
@@ -368,6 +403,14 @@ def main(argv: list[str] | None = None) -> int:
     before = balance()
     if before <= MIN_BALANCE:
         raise SystemExit(f"balance {before} is at or below {MIN_BALANCE}")
+    out = REPO / "results" / f"{a.tag}-seed{a.seed}.json" if a.tag == a.policy else run.dir / "result.json"
+    if a.tag == a.policy and out.exists():
+        raise SystemExit(f"{out} already exists; rename it to keep it")
+    lock = open(run.dir / "lock", "w")  # held until this process ends
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise SystemExit(f"{run.name} is already running in another launcher") from None
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("terminated"))
     say(f"{run.name}: balance {before}, output {run.dir}")
     try:
@@ -394,7 +437,6 @@ def main(argv: list[str] | None = None) -> int:
         say("FAILED", status.get("error"), "- see", run.dir / "log.txt")
         return 1
     result = run.finish(status)
-    out = REPO / "results" / f"{a.tag}-seed{a.seed}.json" if a.tag == a.policy else run.dir / "result.json"
     out.write_text(json.dumps(result, indent=2) + "\n")
     say(f"done, balance {balance()}, result {out}")
     print(json.dumps(result["overall"]))

@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 2026-12-26
+- results: diffusion policy continued from step 40,000 and saved, 37/50 nominal successes (74.0%, exact 95% interval 60.4-84.1%)
+- fix: the launcher replaces its notebook connection every 10 minutes, because one hung unnoticed after a network change
+- results: diffusion policy seed 0, 39/50 nominal successes (78.0%, exact 95% interval 64.8-87.2%); the policy itself was lost
+- fix: a second launcher for the same run refuses to start
+- fix: downloads use 8 MB parts, fetch the scores first and look for newer files every 10 minutes; a VM that may hold
+  a finished policy is kept 2 h longer; an existing result file is never overwritten
+- docs: spec records that diffusion training continues from step 40,000 because the first policy was lost
+
 ## 2026-12-25
 - docs: diffusion protocol for M2 fixed in the spec: one seed, batch 8, 100,000 steps
 - feat: the resumable training job also trains the diffusion policy (`just diffusion-train SEED`)

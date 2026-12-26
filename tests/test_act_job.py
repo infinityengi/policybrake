@@ -1,3 +1,4 @@
+import fcntl
 import json
 import os
 import shutil
@@ -106,7 +107,7 @@ if cmd == "download":
 
 def launch(tmp_path, *args, **env):
     for sub in ("home", "bin", "repo/scripts", "repo/results"):
-        (tmp_path / sub).mkdir(parents=True)
+        (tmp_path / sub).mkdir(parents=True, exist_ok=True)
     subprocess.run(["cp", "-r", str(COLAB), str(tmp_path / "repo/scripts/colab")], check=True)
     (tmp_path / "stub").write_text(STUB)
     fake = tmp_path / "bin/colab"
@@ -188,8 +189,8 @@ def test_diffusion_run_survives_a_lost_vm(tmp_path):
     config = json.loads((out / "policy/train_config.json").read_text())
     assert config["policy.type"] == "diffusion"
     assert not (tmp_path / "repo/results/act-seed3.json").exists()
-    # The VM gives itself back an hour after the launcher's own limit.
-    assert 9.5 * 3600 < int((tmp_path / "home/release_s").read_text()) <= 10.5 * 3600
+    # The VM gives itself back shortly after the launcher's last limit.
+    assert 11.5 * 3600 < int((tmp_path / "home/release_s").read_text()) <= 11.7 * 3600
 
 
 def test_diffusion_train_command_and_limits():
@@ -282,3 +283,88 @@ def test_start_sent_twice_starts_one_job(tmp_path):
         subprocess.run([sys.executable, "-c", code], capture_output=True, text=True).stdout for _ in range(2)
     )
     assert first == second and first.startswith("STARTED")
+
+
+def test_a_second_launcher_for_the_same_run_refuses_to_start(tmp_path):
+    folder = tmp_path / "repo/.local/act/seed3"
+    folder.mkdir(parents=True)
+    with open(folder / "lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        p = launch(tmp_path)
+    assert p.returncode != 0 and "already running" in p.stderr
+    # Not even "stop": it would release the VM of the first launcher.
+    assert not {"new", "stop"} & set((tmp_path / "calls").read_text().split())
+
+
+def test_a_slow_download_pauses_to_look_for_news_and_goes_on_later(tmp_path, monkeypatch):
+    run, manifest = fake_download(monkeypatch, tmp_path)
+    got = []
+    monkeypatch.setattr(
+        launch_act, "colab", lambda *a, **k: (got.append(a[3][-8:]), Path(a[4]).write_bytes(b"x"))
+    )
+    monkeypatch.setattr(launch_act, "FETCH_SLICE_S", 0)
+    assert [run.fetch(manifest) for _ in range(3)] == [False, False, True]
+    assert got == ["part-000", "part-001", "part-002"]
+    assert act_job.PART_BYTES <= 8 * 1024 * 1024  # the parts are what a bad line has to get through
+
+
+def test_scores_are_fetched_before_the_large_policy(tmp_path, monkeypatch):
+    run, ckpt = fake_download(monkeypatch, tmp_path)
+    got = []
+    monkeypatch.setattr(launch_act, "colab", lambda *a, **k: (got.append(a[3]), Path(a[4]).write_bytes(b"x")))
+    monkeypatch.setattr(launch_act, "FETCH_SLICE_S", 0)
+    final = ckpt | {"name": "final"}
+    probe = {"tail": "", "alive": False, "status": {"state": "done"}, "packs": [ckpt, final]}
+    monkeypatch.setattr(run, "probe", lambda: probe)
+    assert run.follow()["state"] == "done"
+    assert [g.split("/")[-2] for g in got] == ["final"] * 3 + ["ckpt-0000040"] * 3
+    assert json.loads((run.dir / "status.json").read_text()) == {"state": "done"}
+
+
+@pytest.mark.parametrize("why", ["finished", "no news"])
+def test_a_vm_that_may_hold_a_finished_policy_is_kept_longer(tmp_path, monkeypatch, why):
+    run, _ = fake_download(monkeypatch, tmp_path)
+    if why == "finished":
+        run.state["finished"] = True
+    else:
+        run.seen -= 3600
+    now = launch_act.time.monotonic
+    run.tick = now() - 2 * 3600
+    run.spend()  # over the normal limit of 1 h
+    run.tick = now() - launch_act.GRACE_HOURS * 3600
+    with pytest.raises(SystemExit, match="limit reached"):
+        run.spend()
+
+
+def test_scores_of_a_lost_policy_are_kept_apart_from_the_next_vm(tmp_path, monkeypatch):
+    run, _ = fake_download(monkeypatch, tmp_path)
+    monkeypatch.setattr(launch_act, "colab", lambda *a, **k: "")
+    monkeypatch.setattr(run, "session", lambda: None)
+    run.state |= {"vms": 1, "finished": True}
+    (run.packs / "final").mkdir()
+    (run.packs / "final/manifest.json").write_text("{}")
+    run.new_vm()
+    assert not (run.packs / "final").exists() and not run.state["finished"]
+    assert (run.dir / "lost-final-1/manifest.json").exists()
+
+
+def test_an_existing_result_is_never_overwritten(tmp_path):
+    (tmp_path / "repo/results").mkdir(parents=True)
+    (tmp_path / "repo/results/act-seed3.json").write_text("{}")
+    p = launch(tmp_path)
+    assert p.returncode != 0 and "already exists" in p.stderr
+    assert "new" not in (tmp_path / "calls").read_text().split()
+
+
+def test_an_old_connection_is_replaced_because_it_may_hang_unnoticed(tmp_path, monkeypatch):
+    run, _ = fake_download(monkeypatch, tmp_path)
+    popen = subprocess.Popen
+    monkeypatch.setattr(launch_act.subprocess, "Popen", lambda cmd, **k: popen(["sleep", "60"], **k))
+    assert run.connect()
+    first = run.line
+    assert not run.connect() and run.line is first  # still new
+    run.line_since -= launch_act.RECONNECT_S
+    assert run.connect() and run.line is not first
+    assert first.poll() is not None
+    run.line.kill()
+    run.line.wait()

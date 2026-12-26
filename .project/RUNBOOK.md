@@ -30,7 +30,9 @@ Machine-wide procedures: ~/workspace-kit/runbooks/ (link, don't copy).
 ## Diffusion training (`just diffusion-train SEED`)
 - The same launcher and job as ACT; settings are fixed in `docs/SPEC.md`. About 24 units and 9 h with evaluation (estimate).
   Rehearse first after any change: `just diffusion-rehearse --steps 40 --save-freq 10 --max-hours 1.5` (CPU).
-- Limit: 9.5 h of VM time (about 26 units). The VM also gives itself back an hour after that if the laptop is gone.
+- Limit: 9.5 h of VM time (about 26 units), plus 2 h (5.5 units) only if a finished policy may still have to be
+  downloaded. The VM also gives itself back ten minutes after that if the laptop is gone.
+- The launcher refuses to start if the result file exists. Rename the file to keep it.
 - Full checkpoints are about 3.2 GB (estimate: policy 1.05 GB plus two optimizer copies), fetched while training goes
   on. One must arrive within the 95 min between saves, so the laptop needs at least 0.6 MB/s. The final one is
   about 1 GB, because it is saved without optimizer state. A run downloads about 14 GB: do not use a phone hotspot.

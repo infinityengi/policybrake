@@ -18,7 +18,7 @@ from pathlib import Path
 
 import act_timing as act
 
-PART_BYTES = 48 * 1024 * 1024
+PART_BYTES = 8 * 1024 * 1024  # on a bad line, 48 MB parts timed out again and again and saved nothing
 # 100,000 steps took about 3.3 h for ACT and need about 7.9 h for the diffusion policy (0.286 s per step).
 TRAIN_LIMIT_S = {"act": 4.5 * 3600, "diffusion": 9 * 3600}
 

@@ -1,7 +1,35 @@
-# Handoff (updated 2026-12-25 04:25, by Claude Code)
+# Handoff (updated 2026-12-26 18:00, by Claude Code)
 
 ## Now: held-transfer re-scoring done; next is M2
 
+> **26 Dec 18:00, diffusion policy of seed 0 trained and saved: 37/50 (74.0%, 60.4-84.1%).** Continued from step 40,000, one VM, 5.9 h,
+> 16.1 units, balance 138.35, no sessions. The first run had 39/50; both are reported, this policy is used for M2 (SPEC).
+> - Policy: `.local/diffusion/seed0/policy` (1.05 GB, the only copy; `model.safetensors` sha256 starts 141a4258e811c3ac).
+>   Results: `results/diffusion-seed0.json`, `results/diffusion-seed0-run1.json`, comparison in PLAN.
+> - Next: fix shift levels and violation definitions in SPEC before any protected run, then time the evaluation on CLAIX CPU nodes.
+> - Launcher: replaces its connection every 10 minutes (tested with the fake CLI only, not yet on Colab).
+> - VPN: use the RWTH Split Tunnel, so that Colab traffic does not go through it.
+> - Optional: checkpoint backup to the private Hugging Face repo `oprksahu/policybrake-checkpoints` (empty). A VM would need a token
+>   limited to that repo; Om has no time for it now. Never put the account-wide token on a Colab machine.
+>
+> **26 Dec 07:10, diffusion run finished on the VM (39/50) but the trained policy is lost. Needs Om's OK to train again from
+> step 40,000.** Trained 100,000 steps, evaluated 39/50 (78.0%, 64.8-87.2%) by 05:57; ACT seed 0 had 33/50.
+> - Cause: the internet line went bad at about 02:50 (2 s latency, 0.01 MB/s at 07:09, router fine, laptop idle). The launcher
+>   could not fetch the 1 GB policy and released the VM at its 9.5 h limit. Cost 25.8 units, balance 154.48, 0 assignments.
+> - Saved: the full checkpoint of step 40,000 (checksums verified, `.local/diffusion/seed0/packs/`), the score and 39 of 50
+>   outcomes (`results/diffusion-seed0-run1.json`), the run's logs (`.local/diffusion/seed0-run1/`). ckpt-0060000 is incomplete, useless.
+> - Before another run, fix the launcher: small parts (48 MB parts timed out with no progress), fetch the small `final` pack first,
+>   and do not release a VM that holds a finished, unfetched policy at the usual limit. `launcher.json` still counts 9.5 h: reset it.
+> - A new run gives a different policy. Report its score next to 39/50, never pick one of them by its score.
+>
+> **25 Dec 20:30, diffusion run training on an L4 since 21:37, 0.287 s per step, expected end about 06:15 on 26 Dec.** Om stopped it once at 20:30, then asked to start it again.
+> It runs as the service `pb-diffusion` (systemd user unit, started with `systemd-run --user`), log `.local/diffusion-train.log`. Check with `systemctl --user status pb-diffusion`; stop with `systemctl --user stop pb-diffusion`,
+> which releases the VM. If the laptop crashes, run `just diffusion-train 0` soon after: it attaches to the VM.
+> - No L4 was free from 11:11 to 19:17, when the laptop stopped abruptly (rebooted 20:24). Nothing had been trained.
+> - Units: 0.95 went missing on 25 Dec (181.26 -> 180.31) with no machine assigned through the CLI. HTTP 503 replies are
+>   free: about 230 of them on 24 Dec left the balance unchanged. The 152.6 units of 22-23 Dec went in 22 h, 6.9 per hour,
+>   more than one L4 (2.73) can use. So something outside this laptop's CLI log uses units; Om should check it.
+>
 > **25 Dec 04:25, ready for the diffusion run; waiting for Om's OK to spend about 24 units.** Om chose one seed. The protocol is
 > fixed in SPEC, and `just diffusion-train 0` trains, saves, resumes and evaluates. The CPU rehearsal with a small network
 > passed, including a stopped VM and a killed launcher (0.03 units, balance 181.26, 0 assignments).

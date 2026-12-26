@@ -96,3 +96,14 @@ Projected from these at 2.73 units per hour (estimates, not results):
 - Three seeds of both policies would need about 65 + 33 + 27 = 125 units: more than the 91 available, before M3.
 - One diffusion seed, evaluated with one ACT policy, needs about 42 units.
 - Decided 25 Dec 2026: one diffusion seed, tested alongside the ACT policy of seed 0. Settings are fixed in SPEC.
+
+Measured, training seed 0, simulator seeds 1000-1049, standard success rule:
+
+| Policy | Successes | Rate | Exact 95% interval | Units |
+|---|---|---|---|---|
+| Diffusion, first run (25-26 Dec 2026; policy lost) | 39/50 | 78.0% | 64.8-87.2% | 25.8 |
+| Diffusion, continued from step 40,000 (26 Dec 2026; used for M2) | 37/50 | 74.0% | 60.4-84.1% | 16.1 |
+| ACT (M1) | 33/50 | 66.0% | 52.2-77.6% | |
+
+- Same episodes, new diffusion policy against ACT: 11 solved only by diffusion, 7 only by ACT (exact McNemar p = 0.48). This does
+  not show a difference, and one training seed could not show one between policy types.
