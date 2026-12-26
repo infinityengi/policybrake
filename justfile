@@ -35,6 +35,20 @@ diffusion-train SEED *ARGS:
 act-demo SEED EPISODES="4":
     scripts/colab/run_demo.sh {{SEED}} {{EPISODES}}
 
+# M2 pilot: both policies, nominal and the four severe conditions, 100 episodes on a Colab L4 (about 3 units)
+pilot *ARGS:
+    systemd-inhibit --what=sleep:idle --mode=block --who=policybrake --why="M2 pilot" \
+        python3 scripts/colab/launch_shift.py {{ARGS}}
+
+# the same job with ACT and 4 episodes on a Colab CPU machine (a few hundredths of a unit)
+pilot-rehearse *ARGS:
+    python3 scripts/colab/launch_shift.py --rehearse --poll-s 20 {{ARGS}}
+
+# test the shifts and violation checks in the real simulator (small download, CPU, no Colab)
+test-sim *ARGS:
+    env -u PYTHONPATH MUJOCO_GL=egl uv run --no-project --python 3.12 --with gym-aloha==0.1.5 \
+        --with mujoco==3.8.1 --with dm-control==1.0.41 --with pytest pytest -q tests/test_shift_sim.py {{ARGS}}
+
 # kit:start justfile
 # install hooks and project deps
 setup:

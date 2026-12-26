@@ -101,7 +101,7 @@ if cmd == "download":
     if not local(args[2]).exists():
         print("[colab] Download failed: File or directory not found"); sys.exit(1)
     shutil.copy(local(args[2]), args[3])
-    if "ckpt-" in args[2]: (tmp / "home/fetched").touch()
+    if "ckpt-" in args[2] or "unit-" in args[2]: (tmp / "home/fetched").touch()
 """
 
 

@@ -3,6 +3,10 @@
 Newest first.
 
 ## 2026-12-26
+- results: M2 pilot, 100 episodes on seeds 1500-1509 (`results/m2-pilot.json`); no shift level or definition changes
+- fix: the shift patch installs once; Python runs a virtual environment's `.pth` files twice, which doubled steps and delays
+- docs: M2 shift levels and safety-violation definitions fixed in the spec, based on replays of the demonstrations
+- feat: shifted conditions and violation checks for the simulator (`just test-sim`), pilot job and launcher (`just pilot`)
 - results: diffusion policy continued from step 40,000 and saved, 37/50 nominal successes (74.0%, exact 95% interval 60.4-84.1%)
 - fix: the launcher replaces its notebook connection every 10 minutes, because one hung unnoticed after a network change
 - results: diffusion policy seed 0, 39/50 nominal successes (78.0%, exact 95% interval 64.8-87.2%); the policy itself was lost

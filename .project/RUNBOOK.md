@@ -39,6 +39,15 @@ Machine-wide procedures: ~/workspace-kit/runbooks/ (link, don't copy).
 - A lost VM costs the steps since the last fetched checkpoint plus its upload: about 70 min of L4 time at 0.75 MB/s.
 - Output: `.local/diffusion/seedN/`, `results/diffusion-seedN.json`.
 
+## M2 pilot (`just pilot`)
+- Definitions and rules: `docs/SPEC.md`. Simulator code: `scripts/colab/shift_sim.py`; test it with `just test-sim`
+  after any change (`just check` skips those tests, because the simulator is not in the project environment).
+- Rehearse first: `just pilot-rehearse` (CPU, ACT, 4 episodes on seeds 1000-1001, not the pilot seeds).
+- Measured 26 Dec: 3.6 units, 1.0 VM hours, including a VM lost to a network outage before its first evaluation. Limit: 1.6 h of VM time plus 15 min, about 5 units.
+- Each of the 10 evaluations is fetched when it finishes; the same command again does only the missing ones.
+- Python runs a virtual environment's `.pth` files twice at startup: whatever they call must be safe to run twice.
+- Output: `results/m2-pilot.json` with a record per episode and the verdict of the two pilot rules; logs in `.local/pilot/seed0/`.
+
 ## Demo videos (`just act-demo SEED`)
 - Uploads `.local/act/seedN/policy` to a Colab CPU machine in 8 MB parts, runs 4 episodes on seeds 1000-1003
   and downloads the mp4s to `.local/demo/seedN/demo/`. The machine is released on exit.

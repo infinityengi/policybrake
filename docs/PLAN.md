@@ -107,3 +107,24 @@ Measured, training seed 0, simulator seeds 1000-1049, standard success rule:
 
 - Same episodes, new diffusion policy against ACT: 11 solved only by diffusion, 7 only by ACT (exact McNemar p = 0.48). This does
   not show a difference, and one training seed could not show one between policy types.
+
+### M2 pilot (26 Dec 2026)
+100 episodes on seeds 1500-1509, 10 per cell (`results/m2-pilot.json`), 3.62 units. Pilot counts, not results: they are
+not mixed with the protected runs, and 10 episodes give wide intervals (5 of 10 is 18.7-81.3%).
+
+Each cell: standard success / held transfer / violation / safe success / dropped cube.
+
+| Condition | ACT | Diffusion |
+|---|---|---|
+| nominal | 9 / 7 / 2 / 6 / 0 | 7 / 3 / 1 / 3 / 0 |
+| friction-severe | 6 / 6 / 4 / 5 / 3 | 7 / 1 / 3 / 1 / 2 |
+| mass-severe | 6 / 4 / 2 / 4 / 4 | 5 / 1 / 1 / 1 / 4 |
+| camera-severe | 7 / 6 / 6 / 3 / 2 | 3 / 1 / 4 / 1 / 0 |
+| delay-severe | 4 / 2 / 10 / 0 / 4 | 0 / 0 / 10 / 0 / 5 |
+
+- Both pilot rules pass: ACT completes transfers at every severe level, and violations occur. Levels and definitions stay.
+- 42 of the 43 episodes with a violation have an overspeed, 6 a hard finger contact, none an arm collision or end of range.
+- In 39 of those 42, the first overspeed comes within one control step of a new action chunk (every 2 s for ACT, 0.64 s for
+  diffusion, plus the delay): the arm jumps where two chunks meet. Look at this in M3; it is no reason to change limits.
+- Severe delay leaves no room: 20 of 20 episodes have a violation, so it can only show an improvement by a filter.
+- Protected runs, 900 episodes: about 7.7 h of evaluation (307 s per 10 episodes in the pilot) and 22 units on an L4. Estimate.

@@ -132,6 +132,8 @@ def balance() -> float:
 
 
 class Run:
+    grace_hours = GRACE_HOURS
+
     def __init__(self, a: argparse.Namespace, extra: list[str]):
         self.a, self.extra = a, extra
         self.name = f"pb-{a.tag}-s{a.seed}"
@@ -156,7 +158,7 @@ class Run:
         self.save()
         hours = self.a.max_hours
         if self.state["finished"] or now - self.seen > NO_NEWS_S:
-            hours += GRACE_HOURS
+            hours += self.grace_hours
         if self.state["vm_s"] > hours * 3600:
             raise SystemExit(f"stopped: {hours} h VM limit reached; checkpoints are kept")
 
@@ -165,6 +167,10 @@ class Run:
 
     def session(self) -> dict | None:
         return json.loads(SESSIONS.read_text()).get(self.name) if SESSIONS.exists() else None
+
+    def attachable(self) -> bool:
+        """Is there a VM of an earlier launcher to go on with?"""
+        return self.session() is not None
 
     def new_vm(self) -> None:
         gpu = [] if self.a.device == "cpu" else ["--gpu", "L4"]
@@ -268,7 +274,7 @@ class Run:
             args += ["--resume-step", str(step)]
         # In case the laptop dies. The launcher's last limit comes ten minutes earlier.
         self.spend()
-        left = int((self.a.max_hours + GRACE_HOURS) * 3600 - self.state["vm_s"]) + 600
+        left = int((self.a.max_hours + self.grace_hours) * 3600 - self.state["vm_s"]) + 600
         args += ["--release-after-s", str(left)]
         self.vm_exec(START.format(args=args))
         say("job started:", *args)
@@ -397,24 +403,24 @@ def parse(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[str]]
     return a, extra
 
 
-def main(argv: list[str] | None = None) -> int:
-    a, extra = parse(argv)
-    run = Run(a, extra)
+def drive(run: Run, out: Path, protect: bool) -> dict:
+    """Run the job to its end on as many VMs as it takes. Return its final status."""
+    a = run.a
     before = balance()
     if before <= MIN_BALANCE:
         raise SystemExit(f"balance {before} is at or below {MIN_BALANCE}")
-    out = REPO / "results" / f"{a.tag}-seed{a.seed}.json" if a.tag == a.policy else run.dir / "result.json"
-    if a.tag == a.policy and out.exists():
+    if protect and out.exists():
         raise SystemExit(f"{out} already exists; rename it to keep it")
     lock = open(run.dir / "lock", "w")  # held until this process ends
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         raise SystemExit(f"{run.name} is already running in another launcher") from None
+    run.lock = lock
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("terminated"))
     say(f"{run.name}: balance {before}, output {run.dir}")
     try:
-        attach = run.session() is not None
+        attach = run.attachable()
         while True:
             try:
                 if not attach:
@@ -423,8 +429,7 @@ def main(argv: list[str] | None = None) -> int:
                         run.start_job()
                     except CommandFailed as e:
                         raise SessionLost(f"could not start the job: {e}") from e
-                status = run.follow()
-                break
+                return run.follow()
             except SessionLost as e:
                 say("VM lost:", str(e)[-200:])
                 run.release()
@@ -433,6 +438,13 @@ def main(argv: list[str] | None = None) -> int:
                 attach = False
     finally:
         run.release()
+
+
+def main(argv: list[str] | None = None) -> int:
+    a, extra = parse(argv)
+    run = Run(a, extra)
+    out = REPO / "results" / f"{a.tag}-seed{a.seed}.json" if a.tag == a.policy else run.dir / "result.json"
+    status = drive(run, out, protect=a.tag == a.policy)
     if status["state"] != "done":
         say("FAILED", status.get("error"), "- see", run.dir / "log.txt")
         return 1

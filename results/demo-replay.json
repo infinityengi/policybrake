@@ -1,0 +1,29 @@
+{
+  "demonstrations": 50,
+  "replayed_with_reward_4": 19,
+  "max_joint_speed_rad_s": {
+    "waist": 1.86,
+    "shoulder": 3.87,
+    "elbow": 0.95,
+    "forearm_roll": 2.98,
+    "wrist_angle": 2.94,
+    "wrist_rotate": 5.95
+  },
+  "episodes_with_arm_contact": 0,
+  "max_finger_table_n": 404.4,
+  "episodes_with_finger_table_contact": 10,
+  "max_finger_finger_n": 4.7,
+  "drops_over_0.5_m_s": 2,
+  "reward_4_by_shift": {
+    "friction=0.7": 13,
+    "friction=0.5": 10,
+    "friction=0.3": 6,
+    "friction=0.2": 3,
+    "friction=0.1": 0,
+    "mass=2": 14,
+    "mass=4": 5,
+    "mass=8": 0,
+    "delay=5": 19,
+    "delay=10": 19
+  }
+}
