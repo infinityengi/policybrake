@@ -1,7 +1,9 @@
 """The M2 pilot: job and launcher against the fake Colab of test_act_job.py."""
 
+import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -20,6 +22,7 @@ weights = pathlib.Path(args["policy.path"], "model.safetensors").read_text()
 first, n = int(args["seed"]), int(args["eval.n_episodes"])
 condition, records = os.environ["POLICYBRAKE_CONDITION"], pathlib.Path(os.environ["POLICYBRAKE_EPISODES"])
 with open(pathlib.Path(os.environ["HOME"], "evals"), "a") as f: f.write(f"{weights}-{condition} ")
+with open(pathlib.Path(os.environ["HOME"], "batches"), "a") as f: f.write(f"{weights}-{condition}-{first} ")
 per = []
 for s in range(first, first + n):
     held = condition == "nominal" and s % 2 == 0
@@ -84,6 +87,51 @@ def test_pilot_survives_a_lost_vm_without_repeating_finished_parts(tmp_path):
     assert int((tmp_path / "home/release_s").read_text()) <= 2.1 * 3600
 
 
+def pilot_result(tmp_path, **sha):
+    """The launcher only accepts the two policies of the pilot."""
+    known = {n: hashlib.sha256(n.encode()).hexdigest() for n in ("act", "diffusion")} | sha
+    (tmp_path / "repo/results").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "repo/results/m2-pilot.json").write_text(json.dumps({"policy_sha256": known}))
+
+
+def test_protected_run_survives_a_lost_vm_and_joins_its_batches(tmp_path):
+    pilot_result(tmp_path)
+    (tmp_path / "lose").touch()
+    p = launch(tmp_path, "--protected")
+    assert p.returncode == 0, p.stdout + p.stderr
+    result = json.loads((tmp_path / "repo/results/m2-protected.json").read_text())
+    assert result["vms"] == 2 and "verdict" not in result
+    cells = [(u["policy"], u["condition"]) for u in result["runs"]]
+    assert cells == [(p, c) for p in ("act", "diffusion") for c in shift_job.ALL_CONDITIONS]
+    for u in result["runs"]:
+        assert u["name"] == f"{u['policy']}-{u['condition']}"
+        assert u["seeds"] == [e["seed"] for e in u["episodes"]] == list(range(3000, 3050))
+    nominal = result["runs"][0]
+    assert (nominal["n_held"], nominal["n_violation"], nominal["n_safe_success"]) == (25, 5, 20)
+    # What was fetched before the loss is not evaluated again. Unfetched batches of the lost VM are.
+    ran = (tmp_path / "home/batches").read_text().split()
+    assert len(set(ran)) == 90
+    before = re.findall(r"fetched unit-(\S+)-b(\d):", p.stdout.split("VM lost")[0])
+    assert before
+    assert all(ran.count(f"{cell}-{3000 + 10 * int(i)}") == 1 for cell, i in before)
+    assert not (tmp_path / "vm").exists()
+
+
+@pytest.mark.parametrize("why", ["another policy", "no pilot"])
+def test_protected_run_needs_the_policies_of_the_pilot(tmp_path, why):
+    if why == "another policy":
+        pilot_result(tmp_path, diffusion="0" * 64)
+    p = launch(tmp_path, "--protected")
+    assert p.returncode != 0 and "pilot" in p.stderr
+    calls = tmp_path / "calls"
+    assert "new" not in (calls.read_text().split() if calls.exists() else [])
+
+
+def test_protected_and_rehearsal_exclude_each_other(tmp_path):
+    p = launch(tmp_path, "--protected", "--rehearse")
+    assert p.returncode == 2 and "not allowed with" in p.stderr
+
+
 def test_rehearsal_does_not_touch_the_pilot_seeds_or_results(tmp_path):
     p = launch(tmp_path, "--rehearse")
     assert p.returncode == 0, p.stdout + p.stderr
@@ -91,6 +139,8 @@ def test_rehearsal_does_not_touch_the_pilot_seeds_or_results(tmp_path):
     result = json.loads((tmp_path / "repo/.local/rehearse-pilot/seed0/result.json").read_text())
     assert result["runs"] and all(max(u["seeds"]) < 1050 for u in result["runs"])
     assert {u["policy"] for u in result["runs"]} == {"act"}
+    assert all(u["seeds"] == [1000, 1001] for u in result["runs"])
+    assert len((tmp_path / "home/evals").read_text().split()) == 4  # batches of one, to rehearse joining them
 
 
 @pytest.mark.parametrize("why", ["low balance", "result exists"])
@@ -108,6 +158,21 @@ def test_protected_seeds_are_refused():
     with pytest.raises(SystemExit):
         shift_job.parse(["--first-seed", "2995"])
     assert shift_job.parse([]).first_seed == 1500
+
+
+def test_protected_mode_is_the_fixed_protocol():
+    a = shift_job.parse(["--protected"])
+    units = shift_job.units(a)
+    assert len(units) == len({u[0] for u in units}) == 90
+    assert units[0] == ("act-nominal-b0", "act", "nominal", 3000, 10)
+    assert units[4] == ("act-nominal-b4", "act", "nominal", 3040, 10)
+    for change in ("--first-seed 3000", "--episodes 10", "--batch 5", "--conditions nominal"):
+        with pytest.raises(SystemExit):
+            shift_job.parse(["--protected", *change.split()])
+
+
+def test_a_single_batch_keeps_the_plain_name():
+    assert shift_job.units(shift_job.parse([]))[0] == ("act-nominal", "act", "nominal", 1500, 10)
 
 
 METRICS = {

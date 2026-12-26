@@ -73,6 +73,7 @@ def test_nominal_does_not_change_the_simulation(shifted):
 
 def test_every_pilot_condition_exists():
     assert set(shift_job.CONDITIONS) <= set(shift_sim.CONDITIONS)
+    assert shift_job.ALL_CONDITIONS == tuple(shift_sim.CONDITIONS)
     assert len(shift_sim.CONDITIONS) == 9
 
 

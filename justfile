@@ -40,7 +40,12 @@ pilot *ARGS:
     systemd-inhibit --what=sleep:idle --mode=block --who=policybrake --why="M2 pilot" \
         python3 scripts/colab/launch_shift.py {{ARGS}}
 
-# the same job with ACT and 4 episodes on a Colab CPU machine (a few hundredths of a unit)
+# M2 protected runs: both policies, all nine conditions, 900 episodes on the test seeds (about 22 units, 8 h, L4)
+protected *ARGS:
+    systemd-inhibit --what=sleep:idle --mode=block --who=policybrake --why="M2 protected runs" \
+        python3 scripts/colab/launch_shift.py --protected {{ARGS}}
+
+# the pilot job with ACT and 4 episodes on a Colab CPU machine (a few hundredths of a unit)
 pilot-rehearse *ARGS:
     python3 scripts/colab/launch_shift.py --rehearse --poll-s 20 {{ARGS}}
 

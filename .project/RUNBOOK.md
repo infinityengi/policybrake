@@ -48,6 +48,12 @@ Machine-wide procedures: ~/workspace-kit/runbooks/ (link, don't copy).
 - Python runs a virtual environment's `.pth` files twice at startup: whatever they call must be safe to run twice.
 - Output: `results/m2-pilot.json` with a record per episode and the verdict of the two pilot rules; logs in `.local/pilot/seed0/`.
 
+## M2 protected runs (`just protected`)
+- The fixed protocol of `docs/SPEC.md` on seeds 3000-3049. Needs Om's OK. About 22 units and 8 h (estimate from the pilot).
+- Limit: 9.5 h of VM time plus 15 min, about 27 units, all VMs together. It also stops at a balance of 90.
+- After a stop, the same command does only the missing batches. Do not delete `.local/protected/seed0/`: it holds the finished ones.
+- Output: `results/m2-protected.json`. Never rerun a finished batch because of its result.
+
 ## Demo videos (`just act-demo SEED`)
 - Uploads `.local/act/seedN/policy` to a Colab CPU machine in 8 MB parts, runs 4 episodes on seeds 1000-1003
   and downloads the mp4s to `.local/demo/seedN/demo/`. The machine is released on exit.

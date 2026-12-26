@@ -1,8 +1,8 @@
 """Evaluate trained policies under the shifted conditions of docs/SPEC.md. Standard library only.
 
-Runs detached on the Colab VM, started by launch_shift.py. Each policy and condition is one evaluation and one
-pack, so a machine that Colab takes back costs only the evaluation it was working on. The policies arrive
-as packs while the environment is being installed.
+Runs detached on the Colab VM, started by launch_shift.py. Each policy, condition and batch of episodes is one
+evaluation and one pack, so a machine that Colab takes back costs only the evaluation it was working on. The
+policies arrive as packs while the environment is being installed.
 """
 
 import argparse
@@ -19,7 +19,17 @@ import held_eval
 
 HERE = Path(__file__).parent
 CONDITIONS = ("nominal", "friction-severe", "mass-severe", "camera-severe", "delay-severe")
-PROTECTED_FROM = 2000  # calibration seeds, then test seeds from 3000: not for a pilot
+ALL_CONDITIONS = (
+    "nominal",
+    *(
+        f"{shift}-{level}"
+        for shift in ("friction", "mass", "camera", "delay")
+        for level in ("mild", "severe")
+    ),
+)
+PILOT = {"conditions": list(CONDITIONS), "first_seed": 1500, "episodes": 10, "batch": 10}
+PROTECTED = {"conditions": list(ALL_CONDITIONS), "first_seed": 3000, "episodes": 50, "batch": 10}
+RESERVED_FROM = 2000  # calibration seeds, then the test seeds: only for the protocol of --protected
 EVAL_LIMIT_S = 1800
 
 PTH = (
@@ -34,8 +44,21 @@ def install_patches(site: Path) -> None:
     (site / "policybrake_shift.pth").write_text(PTH)
 
 
-def units(a: argparse.Namespace) -> list[tuple[str, str, str]]:
-    return [(f"{p}-{c}", p, c) for p in a.policies for c in a.conditions]
+def units(a: argparse.Namespace) -> list[tuple[str, str, str, int, int]]:
+    """The evaluations: name, policy, condition, first seed, number of episodes."""
+    starts = range(0, a.episodes, a.batch)
+    return [
+        (
+            f"{p}-{c}" + (f"-b{i}" if len(starts) > 1 else ""),
+            p,
+            c,
+            a.first_seed + s,
+            min(a.batch, a.episodes - s),
+        )
+        for p in a.policies
+        for c in a.conditions
+        for i, s in enumerate(starts)
+    ]
 
 
 def combine(metrics: dict, records: dict[int, dict], condition: str) -> dict:
@@ -61,20 +84,37 @@ def combine(metrics: dict, records: dict[int, dict], condition: str) -> dict:
     }
 
 
+def join(batches: list[dict]) -> dict:
+    """One result for all batches of a policy and condition."""
+    whole = {k: batches[0][k] for k in ("policy", "condition")}
+    whole = {"name": f"{whole['policy']}-{whole['condition']}"} | whole
+    whole["eval_wall_s"] = round(sum(b["eval_wall_s"] for b in batches), 1)
+    whole["seeds"] = [s for b in batches for s in b["seeds"]]
+    whole |= {k: sum(b[k] for b in batches) for k in batches[0] if k.startswith("n_")}
+    return whole | {"episodes": [e for b in batches for e in b["episodes"]]}
+
+
 def parse(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser()
     p.add_argument("--root", type=Path, default=Path("/content/job"))
     p.add_argument("--policies", nargs="+", default=["act", "diffusion"])
-    p.add_argument("--conditions", nargs="+", default=list(CONDITIONS))
-    p.add_argument("--first-seed", type=int, default=1500)
-    p.add_argument("--episodes", type=int, default=10)
+    p.add_argument("--protected", action="store_true", help="the fixed M2 protocol on the test seeds")
+    p.add_argument("--conditions", nargs="+")
+    p.add_argument("--first-seed", type=int)
+    p.add_argument("--episodes", type=int)
+    p.add_argument("--batch", type=int, help="episodes per evaluation")
     p.add_argument("--skip", nargs="*", default=[], help="evaluations that are already on the laptop")
     p.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
     p.add_argument("--wait-s", type=float, default=3600, help="for a policy to arrive")
     p.add_argument("--release-after-s", type=int, default=0, help="the VM gives itself back after this time")
     a = p.parse_args(argv)
-    if a.first_seed + a.episodes > PROTECTED_FROM:
-        p.error(f"seeds from {PROTECTED_FROM} up are reserved")
+    for name, value in (PROTECTED if a.protected else PILOT).items():
+        if getattr(a, name) is None:
+            setattr(a, name, value)
+        elif a.protected:
+            p.error(f"--protected fixes --{name.replace('_', '-')}")
+    if not a.protected and a.first_seed + a.episodes > RESERVED_FROM:
+        p.error(f"seeds from {RESERVED_FROM} up are reserved")
     return a
 
 
@@ -97,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
         frozen = subprocess.run(act.freeze_command(), capture_output=True, text=True, check=True).stdout
         status["packages"] = frozen.split()
         install_patches(next((act.VENV / "lib").glob("python3*/site-packages")))
-        for name, policy, condition in units(a):
+        for name, policy, condition, first, n in units(a):
             if name in a.skip:
                 continue
             folder = a.root / "policies" / policy
@@ -114,9 +154,7 @@ def main(argv: list[str] | None = None) -> int:
             episodes = work / "episodes"
             episodes.mkdir(parents=True)
             os.environ |= {"POLICYBRAKE_CONDITION": condition, "POLICYBRAKE_EPISODES": str(episodes)}
-            cmd = act.eval_command(
-                str(folder / "policy"), str(work / "eval"), a.episodes, a.episodes, a.device, a.first_seed
-            )
+            cmd = act.eval_command(str(folder / "policy"), str(work / "eval"), n, n, a.device, first)
             wall = act.run(cmd, EVAL_LIMIT_S)
             metrics = json.loads((work / "eval" / "eval_info.json").read_text())["per_task"][0]["metrics"]
             records = {int(f.stem): json.loads(f.read_text()) for f in episodes.glob("*.json")}

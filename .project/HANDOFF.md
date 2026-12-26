@@ -1,15 +1,17 @@
-# Handoff (updated 2026-12-26 23:30, by Claude Code)
+# Handoff (updated 2026-12-27, by Claude Code)
 
-## Now: M2 pilot done, protected runs need Om's OK
+## Now: M2 pilot done, protected runs built and waiting for Om's OK
 
 > **26 Dec 23:30, pilot done: 100 episodes, 3.62 units, balance 134.69, no sessions.** `results/m2-pilot.json`, table in PLAN.
 > - Verdict: every severe level was completed by at least one policy and there are violations, so SPEC stays as it is.
 > - The first rehearsal failed: Python runs `.pth` files twice in a virtual environment, so the patch was installed twice
 >   (steps and delays doubled). Fixed with a test in `just test-sim`; the second rehearsal agreed with LeRobot.
-> - Next: the 900 protected episodes (seeds 3000-3049). About 7.7 h of evaluation and 22 units on an L4 (estimate from the
->   pilot's 307 s per 10 episodes). `shift_job.py` refuses seeds from 2000 up and the launcher knows only the pilot, so both
->   need a protected mode first: 9 conditions, 5 batches of 10 each, resumable. Ask Om before spending.
-> - Nothing of the M2 shift work is committed yet (last commit a84ba16).
+> - Pushed as 96b473a, CI green.
+> - **Protected mode built (27 Dec), not yet run on Colab:** `just protected`. Seeds 3000-3049, 9 conditions, both
+>   policies, 90 batches of 10; each batch is fetched when done, the same command again does only the missing ones. It refuses
+>   other settings and policies that differ from the pilot's. Output `results/m2-protected.json`. Tested with the fake Colab only.
+> - Next, each needs Om's OK: `just pilot-rehearse` (now also joins batches, about 0.05 units), then `just protected`
+>   (about 22 units and 8 h; limit 9.75 h of VM time, about 27 units). Estimates.
 
 > **26 Dec 18:00, diffusion policy of seed 0 trained and saved: 37/50 (74.0%, 60.4-84.1%).** Continued from step 40,000, one VM, 5.9 h,
 > 16.1 units, balance 138.35, no sessions. The first run had 39/50; both are reported, this policy is used for M2 (SPEC).

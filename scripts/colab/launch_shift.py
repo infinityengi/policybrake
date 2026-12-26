@@ -1,6 +1,7 @@
-"""Run the M2 pilot (shift_job.py) on Colab from the laptop. Spends compute units; always releases the VM.
+"""Run the M2 evaluations (shift_job.py) on Colab from the laptop. Spends units; always releases the VM.
 
     launch_shift.py              both policies, nominal and the four severe conditions, 10 episodes each
+    launch_shift.py --protected  both policies, all nine conditions, 50 episodes each on the test seeds
     launch_shift.py --rehearse   ACT only, 2 conditions of 2 episodes on a CPU machine, seeds from 1000
 
 Finished evaluations are fetched one by one. Running the script again does only the missing ones. The
@@ -23,11 +24,27 @@ from launch_act import HERE, REPO, ROOT, CommandFailed, colab, say  # noqa: E402
 
 FILES = ("act_timing.py", "act_job.py", "held_parts.py", "held_eval.py", "shift_sim.py", "shift_job.py")
 REHEARSE = ["--policies", "act", "--conditions", "nominal", "delay-severe"]
-REHEARSE += ["--first-seed", "1000", "--episodes", "2", "--device", "cpu"]
+REHEARSE += ["--first-seed", "1000", "--episodes", "2", "--batch", "1", "--device", "cpu"]
+PILOT_RESULT = REPO / "results" / "m2-pilot.json"
+MAX_HOURS = {"rehearse-pilot": 0.7, "pilot": 1.6, "protected": 9.5}
 
 
 def policy_dir(name: str) -> Path:
     return REPO / ".local" / name / "seed0" / "policy"
+
+
+def policy_sha256(name: str) -> str:
+    return hashlib.sha256((policy_dir(name) / "model.safetensors").read_bytes()).hexdigest()
+
+
+def check_policies(names: list[str]) -> None:
+    """The protected runs must test the policies of the pilot."""
+    if not PILOT_RESULT.exists():
+        raise SystemExit(f"no pilot result: {PILOT_RESULT}")
+    known = json.loads(PILOT_RESULT.read_text())["policy_sha256"]
+    for name in names:
+        if policy_sha256(name) != known[name]:
+            raise SystemExit(f"{policy_dir(name)} is not the policy of the pilot")
 
 
 def verdict(runs: list[dict]) -> dict:
@@ -62,7 +79,7 @@ class ShiftRun(launch_act.Run):
         self.state["sent"] = False
         self.save()
         missing = [u for u in shift_job.units(self.job) if u[0] not in self.done()]
-        policies = list(dict.fromkeys(p for _, p, _ in missing))
+        policies = list(dict.fromkeys(u[1] for u in missing))
         folders = [f"{ROOT}/policies/{p}" for p in policies]
         self.vm_exec(f"import os; [os.makedirs(d, exist_ok=True) for d in {folders!r}]")
         for f in FILES:
@@ -112,35 +129,42 @@ class ShiftRun(launch_act.Run):
             time.sleep(self.a.poll_s)
 
     def finish(self, status: dict) -> dict:
-        runs = []
-        for name, *_ in shift_job.units(self.job):
+        batches: dict[tuple[str, str], list[dict]] = {}
+        for name, policy, condition, *_ in shift_job.units(self.job):
             act_job.unpack(self.packs / f"unit-{name}", self.dir / "runs")
-            runs.append(json.loads((self.dir / "runs" / name / "result.json").read_text()))
+            batch = json.loads((self.dir / "runs" / name / "result.json").read_text())
+            batches.setdefault((policy, condition), []).append(batch)
+        runs = [shift_job.join(b) for b in batches.values()]
         result = {k: v for k, v in status.items() if k not in ("state", "stage")}
         result |= {"vm_hours": round(self.state["vm_s"] / 3600, 2), "vms": self.state["vms"]}
-        result["policy_sha256"] = {
-            p: hashlib.sha256((policy_dir(p) / "model.safetensors").read_bytes()).hexdigest()
-            for p in self.job.policies
-        }
-        return result | {"verdict": verdict(runs), "runs": runs}
+        result["policy_sha256"] = {p: policy_sha256(p) for p in self.job.policies}
+        if not self.job.protected:
+            result["verdict"] = verdict(runs)
+        return result | {"runs": runs}
 
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--rehearse", action="store_true")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--rehearse", action="store_true")
+    mode.add_argument("--protected", action="store_true")
     p.add_argument("--max-hours", type=float, help="VM time, all VMs together")
-    p.add_argument("--max-vms", type=int, default=4)
+    p.add_argument("--max-vms", type=int, help="default 4, or 8 for the protected runs")
     p.add_argument("--tries", type=int, default=120)
     p.add_argument("--retry-s", type=float, default=300)
     p.add_argument("--poll-s", type=float, default=60)
     a = p.parse_args(argv)
-    a.seed, a.tag = 0, "rehearse-pilot" if a.rehearse else "pilot"  # the training seed of both policies
+    a.seed = 0  # the training seed of both policies
+    a.tag = "rehearse-pilot" if a.rehearse else "protected" if a.protected else "pilot"
     a.device = "cpu" if a.rehearse else "cuda"
-    a.max_hours = a.max_hours or (0.7 if a.rehearse else 1.6)
-    if a.rehearse:  # always from the start, unlike the pilot
+    a.max_hours = a.max_hours or MAX_HOURS[a.tag]
+    a.max_vms = a.max_vms or (8 if a.protected else 4)
+    if a.rehearse:  # always from the start, unlike the others
         shutil.rmtree(REPO / ".local" / a.tag / "seed0", ignore_errors=True)
-    run = ShiftRun(a, REHEARSE if a.rehearse else [])
-    out = run.dir / "result.json" if a.rehearse else REPO / "results" / "m2-pilot.json"
+    run = ShiftRun(a, REHEARSE if a.rehearse else ["--protected"] if a.protected else [])
+    if a.protected:
+        check_policies(run.job.policies)
+    out = run.dir / "result.json" if a.rehearse else REPO / "results" / f"m2-{a.tag}.json"
     status = launch_act.drive(run, out, protect=not a.rehearse)
     if status["state"] != "done":
         say("FAILED", status.get("error"), "- see", run.dir / "log.txt")
@@ -151,7 +175,8 @@ def main(argv: list[str] | None = None) -> int:
     for r in result["runs"]:
         counts = (f"{k} {r['n_' + k]}" for k in ("standard", "held", "violation", "dropped"))
         print(f"{r['name']:26}", *counts, f"of {len(r['seeds'])}")
-    print(json.dumps(result["verdict"]))
+    if "verdict" in result:
+        print(json.dumps(result["verdict"]))
     return 0
 
 

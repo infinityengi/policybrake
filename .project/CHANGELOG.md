@@ -2,6 +2,9 @@
 
 Newest first.
 
+## 2026-12-27
+- feat: `just protected` runs the 900 protected M2 episodes in resumable batches of 10; only the pilot's policies are accepted
+
 ## 2026-12-26
 - results: M2 pilot, 100 episodes on seeds 1500-1509 (`results/m2-pilot.json`); no shift level or definition changes
 - fix: the shift patch installs once; Python runs a virtual environment's `.pth` files twice, which doubled steps and delays
