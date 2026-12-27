@@ -28,8 +28,11 @@ for s in range(first, first + n):
     held = condition == "nominal" and s % 2 == 0
     reward = 4 if held else 2
     kinds = {"arm_collision": 1.5 if weights == "act" and s == first else None, "overspeed": None}
-    (records / f"{s}.json").write_text(json.dumps({"seed": s, "condition": condition, "steps": 400,
-        "held": held, "max_reward": reward, "violations": kinds, "dropped": None}))
+    record = {"seed": s, "condition": condition, "steps": 400,
+        "held": held, "max_reward": reward, "violations": kinds, "dropped": None}
+    if os.environ.get("POLICYBRAKE_FILTER"):
+        record["filter"] = json.loads(os.environ["POLICYBRAKE_FILTER"]) | {"steps_changed": 3}
+    (records / f"{s}.json").write_text(json.dumps(record))
     per.append({"seed": s})
 ok = [s % 2 == 0 and condition == "nominal" for s in range(first, first + n)]
 m = {"successes": ok, "per_episode": per}
@@ -207,3 +210,114 @@ def test_verdict_eases_a_level_only_if_no_policy_can_do_it():
     runs = [run | {"condition": "nominal"}, run | {"condition": "mass-severe"}]
     runs += [run | {"condition": "mass-severe", "n_standard": 1}, run | {"condition": "delay-severe"}]
     assert launch_shift.verdict(runs) == {"too_hard": ["delay-severe"], "any_violation": False}
+
+
+def test_tuning_mode_is_fixed_and_uses_only_its_own_seeds():
+    a = shift_job.parse(["--tune", "--margin", "0.9"])
+    units = shift_job.units(a)
+    assert len(units) == len({u[0] for u in units}) == 12
+    assert list(dict.fromkeys(u[2] for u in units)) == ["nominal", "camera-severe", "delay-severe"]
+    assert {s for u in units for s in range(u[3], u[3] + u[4])} == set(range(2500, 2520))
+    for change in ("--first-seed 2500", "--episodes 10", "--batch 5", "--conditions nominal"):
+        with pytest.raises(SystemExit):
+            shift_job.parse(["--tune", "--margin", "0.9", *change.split()])
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        "--tune",
+        "--model-error 0.2",
+        "--protected --margin 0.9",
+        "--protected --tune --margin 0.9",
+        "--tune --margin 0.7",
+        "--first-seed 2500 --margin 0.9",
+    ],
+)
+def test_filter_options_that_make_no_sense_are_refused(args):
+    with pytest.raises(SystemExit):
+        shift_job.parse(args.split())
+
+
+SETTINGS = {"margin": 0.9, "model_error": 0.0}
+
+
+def filtered(**change):
+    return {s: r | {"filter": SETTINGS | {"steps_changed": 3} | change} for s, r in records().items()}
+
+
+def test_combine_needs_a_filter_exactly_when_one_was_asked_for():
+    r = shift_job.combine(METRICS, filtered(), "nominal", SETTINGS)
+    assert (r["n_overspeed"], r["n_filter_steps"]) == (0, 6)
+    assert "n_overspeed" not in shift_job.combine(METRICS, records(), "nominal")  # V0 results keep their form
+    for bad, settings in [(records(), SETTINGS), (filtered(margin=0.8), SETTINGS), (filtered(), None)]:
+        with pytest.raises(SystemExit, match="filter"):
+            shift_job.combine(METRICS, bad, "nominal", settings)
+
+
+def test_an_inherited_filter_setting_does_not_reach_a_run_without_filter(tmp_path):
+    p = launch(tmp_path, "--rehearse", POLICYBRAKE_FILTER=json.dumps(SETTINGS))
+    assert p.returncode == 0, p.stdout + p.stderr
+
+
+def test_tuning_survives_a_lost_vm_and_keeps_the_margins_apart(tmp_path):
+    pilot_result(tmp_path)
+    (tmp_path / "lose").touch()
+    p = launch(tmp_path, "--tune", "--margin", "0.9")
+    assert p.returncode == 0, p.stdout + p.stderr
+    first = tmp_path / "repo/results/m3-tune-m90.json"
+    result = json.loads(first.read_text())
+    assert result["vms"] == 2 and result["filter"] == SETTINGS
+    assert result["verdict"] == {"overspeed_episodes": 0, "of": 120, "keep": True}
+    assert len(result["runs"]) == 6
+    assert all(u["seeds"] == list(range(2500, 2520)) for u in result["runs"])
+    ran = (tmp_path / "home/batches").read_text().split()
+    before = re.findall(r"fetched unit-(\S+)-b(\d):", p.stdout.split("VM lost")[0])
+    assert before and all(ran.count(f"{cell}-{2500 + 10 * int(i)}") == 1 for cell, i in before)
+
+    kept = first.read_text()
+    p = launch(tmp_path, "--tune", "--margin", "0.8")
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert len((tmp_path / "home/batches").read_text().split()) == len(ran) + 12
+    assert first.read_text() == kept
+    result = json.loads((tmp_path / "repo/results/m3-tune-m80.json").read_text())
+    assert result["filter"]["margin"] == 0.8
+
+
+def test_the_wrong_model_check_has_its_own_result_and_no_verdict(tmp_path):
+    pilot_result(tmp_path)
+    p = launch(tmp_path, "--tune", "--margin", "0.9", "--model-error", "0.2")
+    assert p.returncode == 0, p.stdout + p.stderr
+    result = json.loads((tmp_path / "repo/results/m3-tune-m90-e20.json").read_text())
+    assert result["filter"] == {"margin": 0.9, "model_error": 0.2} and "verdict" not in result
+
+
+def test_rehearsal_with_the_filter_is_separate(tmp_path):
+    p = launch(tmp_path, "--rehearse", "--margin", "0.9")
+    assert p.returncode == 0, p.stdout + p.stderr
+    result = json.loads((tmp_path / "repo/.local/rehearse-filter/seed0/result.json").read_text())
+    assert all(u["seeds"] == [1000, 1001] and u["n_filter_steps"] == 6 for u in result["runs"])
+
+
+@pytest.mark.parametrize(
+    "args", ["--tune", "--margin 0.9", "--protected --margin 0.9", "--rehearse --model-error 0.2"]
+)
+def test_launcher_refuses_filter_options_that_make_no_sense(tmp_path, args):
+    pilot_result(tmp_path)
+    assert launch(tmp_path, *args.split()).returncode == 2
+
+
+@pytest.mark.parametrize("why", ["another policy", "low balance"])
+def test_tuning_refuses_to_start(tmp_path, why):
+    pilot_result(tmp_path, **({"act": "0" * 64} if why == "another policy" else {}))
+    env = {"FAKE_BALANCE": "89.0"} if why == "low balance" else {}
+    p = launch(tmp_path, "--tune", "--margin", "0.9", **env)
+    assert p.returncode == 1 and why.split()[-1] in p.stderr
+    calls = tmp_path / "calls"
+    assert "new" not in (calls.read_text().split() if calls.exists() else [])
+
+
+@pytest.mark.parametrize("n, keep", [(6, True), (7, False)])
+def test_tuning_verdict_follows_the_rule_of_the_design(n, keep):
+    runs = [{"n_overspeed": n - 1, "seeds": [0] * 60}, {"n_overspeed": 1, "seeds": [0] * 60}]
+    assert launch_shift.tuning_verdict(runs) == {"overspeed_episodes": n, "of": 120, "keep": keep}

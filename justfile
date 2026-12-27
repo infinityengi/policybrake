@@ -49,6 +49,15 @@ protected *ARGS:
 pilot-rehearse *ARGS:
     python3 scripts/colab/launch_shift.py --rehearse --poll-s 20 {{ARGS}}
 
+# rehearse the arm filter with ACT and 4 episodes on a Colab CPU machine (about 0.05 units)
+filter-rehearse *ARGS:
+    python3 scripts/colab/launch_shift.py --rehearse --margin 0.9 --poll-s 20 {{ARGS}}
+
+# tuning run of the arm filter: both policies, 3 conditions, 120 episodes on seeds 2500-2519 (about 3 units, L4)
+filter-tune MARGIN *ARGS:
+    systemd-inhibit --what=sleep:idle --mode=block --who=policybrake --why="M3 filter tuning" \
+        python3 scripts/colab/launch_shift.py --tune --margin {{MARGIN}} {{ARGS}}
+
 # test the shifts, violation checks and arm filter in the real simulator (small download, CPU, no Colab)
 test-sim *ARGS:
     env -u PYTHONPATH MUJOCO_GL=egl uv run --no-project --python 3.12 --with gym-aloha==0.1.5 \

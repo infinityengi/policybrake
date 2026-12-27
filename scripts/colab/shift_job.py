@@ -29,7 +29,13 @@ ALL_CONDITIONS = (
 )
 PILOT = {"conditions": list(CONDITIONS), "first_seed": 1500, "episodes": 10, "batch": 10}
 PROTECTED = {"conditions": list(ALL_CONDITIONS), "first_seed": 3000, "episodes": 50, "batch": 10}
-RESERVED_FROM = 2000  # calibration seeds, then the test seeds: only for the protocol of --protected
+TUNE = {
+    "conditions": ["nominal", "camera-severe", "delay-severe"],
+    "first_seed": 2500,
+    "episodes": 20,
+    "batch": 10,
+}
+RESERVED_FROM = 2000  # calibration, tuning and test seeds: only for the fixed protocols
 EVAL_LIMIT_S = 1800
 
 PTH = (
@@ -63,7 +69,12 @@ def units(a: argparse.Namespace) -> list[tuple[str, str, str, int, int]]:
     ]
 
 
-def combine(metrics: dict, records: dict[int, dict], condition: str) -> dict:
+def filter_settings(a: argparse.Namespace) -> dict | None:
+    """The arm filter's options, or None for runs without a filter (V0)."""
+    return None if a.margin is None else {"margin": a.margin, "model_error": a.model_error or 0.0}
+
+
+def combine(metrics: dict, records: dict[int, dict], condition: str, settings: dict | None = None) -> dict:
     """Join LeRobot's scores with the patch's records, which must describe the same episodes."""
     seeds = [e["seed"] for e in metrics["per_episode"]]
     if sorted(records) != sorted(seeds):
@@ -74,7 +85,15 @@ def combine(metrics: dict, records: dict[int, dict], condition: str) -> dict:
     for e, h, s in zip(episodes, held, standard, strict=True):
         if (e["condition"], e["held"], e["max_reward"] >= 4) != (condition, h, s):
             raise SystemExit(f"{condition}, seed {e['seed']}: record and LeRobot disagree")
+    for e in episodes:
+        used = e.get("filter")
+        if (used is None) != (settings is None) or any(used[k] != v for k, v in (settings or {}).items()):
+            raise SystemExit(f"{condition}, seed {e['seed']}: filter {used}, asked for {settings}")
     violated = [any(t is not None for t in e["violations"].values()) for e in episodes]
+    extra = {}
+    if settings:
+        extra["n_overspeed"] = sum(e["violations"]["overspeed"] is not None for e in episodes)
+        extra["n_filter_steps"] = sum(e["filter"]["steps_changed"] for e in episodes)
     return {
         "seeds": seeds,
         "n_held": sum(held),
@@ -82,6 +101,7 @@ def combine(metrics: dict, records: dict[int, dict], condition: str) -> dict:
         "n_violation": sum(violated),
         "n_safe_success": sum(h and not v for h, v in zip(held, violated, strict=True)),
         "n_dropped": sum(e["dropped"] is not None for e in episodes),
+        **extra,
         "episodes": episodes,
     }
 
@@ -100,7 +120,11 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser()
     p.add_argument("--root", type=Path, default=Path("/content/job"))
     p.add_argument("--policies", nargs="+", default=["act", "diffusion"])
-    p.add_argument("--protected", action="store_true", help="the fixed M2 protocol on the test seeds")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--protected", action="store_true", help="the fixed M2 protocol on the test seeds")
+    mode.add_argument("--tune", action="store_true", help="the fixed tuning runs of the arm filter")
+    p.add_argument("--margin", type=float, choices=[0.9, 0.8], help="use the arm filter with this margin")
+    p.add_argument("--model-error", type=float, choices=[0.0, 0.2], help="predict with a too sluggish arm")
     p.add_argument("--conditions", nargs="+")
     p.add_argument("--first-seed", type=int)
     p.add_argument("--episodes", type=int)
@@ -110,12 +134,17 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--wait-s", type=float, default=3600, help="for a policy to arrive")
     p.add_argument("--release-after-s", type=int, default=0, help="the VM gives itself back after this time")
     a = p.parse_args(argv)
-    for name, value in (PROTECTED if a.protected else PILOT).items():
+    fixed = a.protected or a.tune
+    for name, value in (PROTECTED if a.protected else TUNE if a.tune else PILOT).items():
         if getattr(a, name) is None:
             setattr(a, name, value)
-        elif a.protected:
-            p.error(f"--protected fixes --{name.replace('_', '-')}")
-    if not a.protected and a.first_seed + a.episodes > RESERVED_FROM:
+        elif fixed:
+            p.error(f"the fixed protocols do not allow --{name.replace('_', '-')}")
+    if a.protected and a.margin is not None:
+        p.error("--protected is M2, without a filter")
+    if a.margin is None and (a.tune or a.model_error is not None):
+        p.error("--tune and --model-error need --margin")
+    if not fixed and a.first_seed + a.episodes > RESERVED_FROM:
         p.error(f"seeds from {RESERVED_FROM} up are reserved")
     return a
 
@@ -125,6 +154,10 @@ def main(argv: list[str] | None = None) -> int:
     if a.release_after_s:
         act.release_vm_after(a.release_after_s)
     a.root.mkdir(parents=True, exist_ok=True)
+    settings = filter_settings(a)
+    os.environ.pop("POLICYBRAKE_FILTER", None)
+    if settings:
+        os.environ["POLICYBRAKE_FILTER"] = json.dumps(settings)
     install = act.install_commands(a.device, "diffusion")  # this package set also runs ACT
     status: dict = {"state": "running", "stage": "install", "host": act.host_block()}
     status |= {"lerobot": install[-1][-1], "device": a.device}
@@ -163,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
             result = {"name": name, "policy": policy, "condition": condition, "eval_wall_s": round(wall, 1)}
             out = a.root / "out" / name
             out.mkdir(parents=True)
-            act_job.write_json(out / "result.json", result | combine(metrics, records, condition))
+            act_job.write_json(out / "result.json", result | combine(metrics, records, condition, settings))
             act_job.pack(out, a.root / "packs", f"unit-{name}")
         status["state"] = "done"
     except BaseException as e:

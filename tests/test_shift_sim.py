@@ -153,6 +153,26 @@ def test_startup_that_reads_pth_files_twice_installs_once(tmp_path, monkeypatch)
             sys.modules.pop(name, None)
 
 
+def test_startup_passes_the_filter_settings_on(tmp_path, monkeypatch):
+    shift_job.install_patches(tmp_path)
+    monkeypatch.setenv("POLICYBRAKE_CONDITION", "nominal")
+    monkeypatch.setenv("POLICYBRAKE_EPISODES", str(tmp_path / "episodes"))
+    monkeypatch.setenv("POLICYBRAKE_FILTER", json.dumps({"margin": 0.8, "model_error": 0.2}))
+    monkeypatch.syspath_prepend(str(tmp_path))
+    try:
+        site.addsitedir(str(tmp_path))
+        site.addsitedir(str(tmp_path))
+        env = make()
+        env.reset(seed=1000)
+        env.step(FAST)
+        r = env._filter.record()
+        assert (r["margin"], r["model_error"], r["steps_changed"]) == (0.8, 0.2, 1)
+    finally:
+        env_module.AlohaEnv.step, env_module.AlohaEnv.reset = ORIGINAL
+        for name in ("policybrake_held", "policybrake_shift", "policybrake_filter"):
+            sys.modules.pop(name, None)
+
+
 def drive(env, action, steps, seed=1000):
     env.reset(seed=seed)
     for _ in range(steps):
