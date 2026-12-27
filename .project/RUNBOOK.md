@@ -46,6 +46,9 @@ Machine-wide procedures: ~/workspace-kit/runbooks/ (link, don't copy).
 - Measured 26 Dec: 3.6 units, 1.0 VM hours, including a VM lost to a network outage before its first evaluation. Limit: 1.6 h of VM time plus 15 min, about 5 units.
 - Each of the 10 evaluations is fetched when it finishes; the same command again does only the missing ones.
 - Python runs a virtual environment's `.pth` files twice at startup: whatever they call must be safe to run twice.
+- Never start Python without `MUJOCO_GL=egl` in an environment that holds the `policybrake_held.pth` patch: `glfw` starts a second Python
+  to check itself, which loads the patch and starts another, without end. On 27 Dec this filled the laptop's memory and closed the app twice.
+  Run local simulator tests in a clean `uv run --no-project` environment under `systemd-run --user -p MemoryMax=1500M`.
 - Output: `results/m2-pilot.json` with a record per episode and the verdict of the two pilot rules; logs in `.local/pilot/seed0/`.
 
 ## M2 protected runs (`just protected`)

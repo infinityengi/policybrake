@@ -1,6 +1,9 @@
 # Handoff (updated 2026-12-27, by Claude Code)
 
-## Now: M2 done, M3 not started
+## Now: M2 done, M3 filter design approved, build plan written
+
+> **27 Dec, Om approved `docs/M3-FILTER.md`; SPEC updated.** One-step prediction instead of a CBF-QP, no collision avoidance in the first
+> version, seeds 2500-2519 for tuning. Build plan: `docs/M3-FILTER-PLAN.md`, 5 tasks, none started, no Colab needed until they are done.
 
 > **27 Dec 08:55, protected runs done: 900 episodes, one VM, 7.82 h, 21.2 units, balance 113.5, no sessions.** `results/m2-protected.json`,
 > tables and paired tests in PLAN, short version in README. Checked: 18 cells of 50 on seeds 3000-3049, stored totals match a recount,
