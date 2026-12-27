@@ -34,13 +34,15 @@ EVAL_LIMIT_S = 1800
 
 PTH = (
     "import os; os.environ.get('POLICYBRAKE_CONDITION') and __import__('policybrake_shift').install("
-    "os.environ['POLICYBRAKE_CONDITION'], os.environ['POLICYBRAKE_EPISODES'])\n"
+    "os.environ['POLICYBRAKE_CONDITION'], os.environ['POLICYBRAKE_EPISODES'], "
+    "os.environ.get('POLICYBRAKE_FILTER'))\n"
 )
 
 
 def install_patches(site: Path) -> None:
     held_eval.install_patch(site)
     shutil.copy(HERE / "shift_sim.py", site / "policybrake_shift.py")
+    shutil.copy(HERE / "arm_filter.py", site / "policybrake_filter.py")
     (site / "policybrake_shift.pth").write_text(PTH)
 
 

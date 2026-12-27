@@ -22,7 +22,8 @@ import launch_act  # noqa: E402
 import shift_job  # noqa: E402
 from launch_act import HERE, REPO, ROOT, CommandFailed, colab, say  # noqa: E402
 
-FILES = ("act_timing.py", "act_job.py", "held_parts.py", "held_eval.py", "shift_sim.py", "shift_job.py")
+FILES = ("act_timing.py", "act_job.py", "held_parts.py", "held_eval.py")
+FILES += ("arm_filter.py", "shift_sim.py", "shift_job.py")
 REHEARSE = ["--policies", "act", "--conditions", "nominal", "delay-severe"]
 REHEARSE += ["--first-seed", "1000", "--episodes", "2", "--batch", "1", "--device", "cpu"]
 PILOT_RESULT = REPO / "results" / "m2-pilot.json"
