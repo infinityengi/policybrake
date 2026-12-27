@@ -114,6 +114,15 @@ def test_an_arm_that_is_already_too_fast_uses_the_fallback(sim):
     assert f.predict(got, sim.d)[0] <= f.predict(START, sim.d)[0]
 
 
+def test_the_fallback_still_makes_the_part_of_the_move_that_is_safe(sim):
+    f = sim.filter()
+    f.reset(jump(0, 0.5))  # holding this would pull the arm away too fast, so it brakes where it is, at 0
+    got = f(jump(0, -0.5), sim.d)
+    assert f.record()["fallbacks"] == 1
+    assert -0.5 < got[0] < -0.001
+    assert f.predict(got, sim.d).max() <= 0.9
+
+
 def test_prediction_changes_neither_the_simulation_nor_reads_the_cube(sim):
     d, f = sim.d, sim.filter()
     state = d.qpos, d.qvel, d.ctrl, d.qacc_warmstart

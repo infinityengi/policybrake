@@ -87,30 +87,31 @@ class ArmFilter:
         if not fast.any():
             return want
 
+        base = self.prev.copy()
+        hold = self._arm_peaks(base, data)
+        stuck = fast & (hold > self.margin)
+        if stuck.any():  # holding is too fast as well: start from the measured position if that is slower
+            self.fallbacks += 1
+            here = self.prev.copy()
+            here[ARM_ACTIONS] = data.qpos[self.qpos].reshape(2, -1)
+            slower = self._arm_peaks(here, data) < hold
+            for arm in ARM_ACTIONS[stuck & slower]:
+                base[arm] = here[arm]
+
         def mix(share: np.ndarray) -> np.ndarray:
-            """The previous command plus a share of the change, one share per arm."""
+            """The base plus a share of the way to the wanted command, one share per arm."""
             a = want.copy()
-            for arm, s in zip(ARM_ACTIONS, share, strict=True):
-                if s < 1:
-                    a[arm] = self.prev[arm] + s * (want[arm] - self.prev[arm])
+            for arm in np.flatnonzero(share < 1):
+                j = ARM_ACTIONS[arm]
+                a[j] = base[j] + share[arm] * (want[j] - base[j])
             return a
 
         low, high = np.where(fast, 0.0, 1.0), np.ones(2)
-        hold = self._arm_peaks(mix(low), data)
-        stuck = fast & (hold > self.margin)
         for _ in range(BISECTIONS):
             mid = (low + high) / 2
             too_fast = self._arm_peaks(mix(mid), data) > self.margin
             low, high = np.where(too_fast, low, mid), np.where(too_fast, mid, high)
-        safe = mix(np.where(stuck, 0.0, low))
-        if stuck.any():  # holding is too fast as well: brake at the measured position if that is slower
-            self.fallbacks += 1
-            here = safe.copy()
-            here[ARM_ACTIONS] = data.qpos[self.qpos].reshape(2, -1)
-            slower = self._arm_peaks(here, data) < hold
-            for i in np.flatnonzero(stuck & slower):
-                safe[ARM_ACTIONS[i]] = here[ARM_ACTIONS[i]]
-        return safe
+        return mix(low)
 
     def record(self) -> dict:
         ms = self.ms or [0.0]

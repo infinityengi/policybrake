@@ -1,6 +1,6 @@
 # M3 safety filter (V2): design
 
-Status: approved by Om on 27 Dec 2026, not built yet. `docs/SPEC.md` is updated.
+Status: approved by Om on 27 Dec 2026; the braking step (4) was corrected the same day, with Om's OK. The filter is built, not yet run with a policy. `docs/SPEC.md` is updated.
 
 ## Purpose
 V2 puts a filter between the policy and the arms. It changes a command only when that command would break a limit,
@@ -20,30 +20,31 @@ The arms follow position commands through stiff motors and joint friction, witho
 its speed is not "command change divided by time".
 
 Tested on the human demonstrations in MuJoCo, on the laptop: no policy and no evaluation seed. To imitate chunk switches, pieces of
-different demonstrations were joined every 100 steps (as ACT) or 32 steps (as diffusion). Exploratory runs, not results.
+different demonstrations were joined every 100 steps (as ACT) or 32 steps (as diffusion). 50 sequences per type, `just filter-check`,
+numbers in `results/filter-check.json`. Rows 1b and 3a are abandoned variants from a smaller exploratory test, not reproduced.
 
 | Filter | Sequences over a limit, jump every 100 steps | Every 32 steps | Worst speed / limit | Steps changed on smooth demonstrations |
 |---|---|---|---|---|
-| None | 17 of 17 | 17 of 17 | 36.1 | - |
-| 1. Rate limit on the command | 17 of 17 | 17 of 17 | 4.5 | 0% |
-| 1b. The same, ramped inside each control step | 10 of 10 | 10 of 10 | 3.4 | 0% |
-| 2. One-gain speed model (simple CBF-QP) | 17 of 17 | 17 of 17 | 1.5 | 14% |
-| 3a. Prediction, each joint scaled separately | 6 of 10 | 10 of 10 | 1.8 | 0.3% |
+| None | 50 of 50 | 50 of 50 | 36.1 | - |
+| 1. Rate limit on the command | 50 of 50 | 50 of 50 | 4.5 | 0% |
+| 1b. The same, ramped inside each control step (exploratory) | 10 of 10 | 10 of 10 | 3.4 | 0% |
+| 2. One-gain speed model (simple CBF-QP) | 48 of 50 | 50 of 50 | 1.6 | 14.5% |
+| 3a. Prediction, each joint scaled separately (exploratory) | 6 of 10 | 10 of 10 | 1.8 | 0.3% |
 | **3b. Prediction, each arm scaled as a whole** | **1 of 50** | **15 of 50** | **2.0** | **0.9%** |
 | 3b, aiming at 80% of the limit | 1 of 50 | 8 of 50 | 1.4 | 1.3% |
 
-- Rows 1 to 2 aim at the full limit, rows 3a and 3b at 90% of it. At 80%, filter 2 still failed in 6 of 17 and 13 of 17.
+- Of the 50 smooth demonstrations, 2 exceed a limit without a filter and with filter 1, none with filter 2 or 3b.
+- Rows 1 to 2 aim at the full limit, rows 3a and 3b at 90% of it.
 - These jumps are harsher than real ones: up to 36 times the limit, against 5.9 at most in the pilot (typically 1 to 3).
 - Filter 2 also stalls the strong joints: the waist reached only 8% of its limit.
-- Row 3b uses all 50 demonstrations and the fallback described below; the other rows are smaller samples, so compare them roughly.
 - **3b does not remove every overspeed.** Most of what is left comes with a jump every 0.64 s, as the diffusion policy could make. It looks only
   20 ms ahead, so it probably allows motions that it cannot stop in time (not checked). Looking 40 ms ahead did not help (tested with 3a only).
-- **The arm model matters.** Tested on 25 sequences per type with a wrong model (motor strength, joint friction and arm mass each off by 20%):
+- **The arm model matters.** Tested with a wrong model (motor strength, joint friction and arm mass each off by 20%):
 
 | Model compared with the simulated arm | Over a limit, every 100 steps | Every 32 steps | Worst | Steps changed on smooth demonstrations |
 |---|---|---|---|---|
-| Too sluggish | 25 of 25 | 25 of 25 | 2.8 | 0.8% |
-| Too lively | 0 of 25 | 2 of 25 | 1.2 | 6.7% |
+| Too sluggish | 50 of 50 | 50 of 50 | 2.8 | 0.3% |
+| Too lively | 0 of 50 | 1 of 50 | 1.0 | 6.1% |
 
   A model that is too lively errs on the safe side but interferes more. The design uses the correct model.
 
@@ -63,7 +64,9 @@ At every control step (20 ms), with measured joint positions and speeds, the new
 2. Predict 10 physics steps with `want`. If every joint stays below 90% of its speed limit, send `want` unchanged.
 3. Otherwise, for each arm that exceeds it, send `prev + s * (want - prev)`, with the largest `s` between 0 and 1 that fits
    (6 bisection steps). All six joints share `s`, so the arm keeps its direction. The other arm is not touched.
-4. If even `s = 0` does not fit, send either `prev` or the measured position, whichever is predicted slower. Count this as a fallback.
+4. If even `s = 0` does not fit, holding is too fast as well. Take the measured position in place of `prev` if that is predicted slower,
+   then do step 3 from there. Count this as a fallback. (Corrected 27 Dec 2026: the first text only braked here, unlike the tested
+   prototype. Built that way, the filter failed the readiness rule below with 1 smooth sequence and 2 with jumps every 100 steps.)
 
 - **Position in the chain:** last, directly before the arms, after any action delay. A delayed command is checked against the arm's
   state when it arrives.
@@ -94,7 +97,8 @@ V2 is also run on the tuning seeds with the 20% sluggish model (120 more episode
   - the fallback works from a state that is already too fast;
   - the prediction does not alter the simulation, and never reads the cube.
 - Ready for the tuning run when: no smooth demonstration exceeds a limit, at most 2% of their steps are changed, and
-  `filter_check.py` gives no more sequences over a limit than row 3b (1 and 15 of 50).
+  `filter_check.py` gives no more sequences over a limit than row 3b (1 and 15 of 50). Met on 27 Dec 2026, with nothing to spare:
+  the two jump limits were taken from the prototype's own numbers.
 
 ## How V2 is judged
 Paired with V0 on the same seeds (exact McNemar): episodes with a violation, held transfers and safe successes, with exact intervals.

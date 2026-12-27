@@ -54,6 +54,10 @@ test-sim *ARGS:
     env -u PYTHONPATH MUJOCO_GL=egl uv run --no-project --python 3.12 --with gym-aloha==0.1.5 \
         --with mujoco==3.8.1 --with dm-control==1.0.41 --with pytest pytest -q tests/test_shift_sim.py tests/test_arm_filter.py {{ARGS}}
 
+# test the arm filter on the human demonstrations (CPU, about 1 minute, no Colab); DATASET_DIR holds the parquet files
+filter-check DATASET_DIR:
+    env -u PYTHONPATH MUJOCO_GL=egl OPENBLAS_NUM_THREADS=1 uv run scripts/filter_check.py {{DATASET_DIR}}
+
 # kit:start justfile
 # install hooks and project deps
 setup:
