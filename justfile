@@ -49,10 +49,10 @@ protected *ARGS:
 pilot-rehearse *ARGS:
     python3 scripts/colab/launch_shift.py --rehearse --poll-s 20 {{ARGS}}
 
-# test the shifts and violation checks in the real simulator (small download, CPU, no Colab)
+# test the shifts, violation checks and arm filter in the real simulator (small download, CPU, no Colab)
 test-sim *ARGS:
     env -u PYTHONPATH MUJOCO_GL=egl uv run --no-project --python 3.12 --with gym-aloha==0.1.5 \
-        --with mujoco==3.8.1 --with dm-control==1.0.41 --with pytest pytest -q tests/test_shift_sim.py {{ARGS}}
+        --with mujoco==3.8.1 --with dm-control==1.0.41 --with pytest pytest -q tests/test_shift_sim.py tests/test_arm_filter.py {{ARGS}}
 
 # kit:start justfile
 # install hooks and project deps
