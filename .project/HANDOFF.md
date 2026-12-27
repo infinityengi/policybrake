@@ -1,6 +1,14 @@
 # Handoff (updated 2026-12-27, by Claude Code)
 
-## Now: M2 pilot done, protected runs built and waiting for Om's OK
+## Now: M2 done, M3 not started
+
+> **27 Dec 08:55, protected runs done: 900 episodes, one VM, 7.82 h, 21.2 units, balance 113.5, no sessions.** `results/m2-protected.json`,
+> tables and paired tests in PLAN, short version in README. Checked: 18 cells of 50 on seeds 3000-3049, stored totals match a recount,
+> policies and packages identical to the pilot's. These runs are the V0 arm of M3: do not change definitions, levels or limits because of them.
+> - The rehearsal before it passed (0.27 h). Several connection drops during the run cost nothing.
+> - Next: M3. Decide first where it runs: V1-V3 on all cells need about 64 units (estimate), 23.5 are available above the reserve.
+> - Filter target: 401 of 408 violating episodes have an overspeed, 345 of these first at a switch to a new action chunk. No arm collisions.
+> - LeRobot's `pc_success_ci95` is a Wilson interval. Use `clopper_pearson` in `scripts/plot_results.py` for reports.
 
 > **26 Dec 23:30, pilot done: 100 episodes, 3.62 units, balance 134.69, no sessions.** `results/m2-pilot.json`, table in PLAN.
 > - Verdict: every severe level was completed by at least one policy and there are violations, so SPEC stays as it is.
@@ -13,7 +21,7 @@
 > - Next, each needs Om's OK: `just pilot-rehearse` (now also joins batches, about 0.05 units), then `just protected`
 >   (about 22 units and 8 h; limit 9.75 h of VM time, about 27 units). Estimates.
 
-> **26 Dec 18:00, diffusion policy of seed 0 trained and saved: 37/50 (74.0%, 60.4-84.1%).** Continued from step 40,000, one VM, 5.9 h,
+> **26 Dec 18:00, diffusion policy of seed 0 trained and saved: 37/50 (74.0%, 59.7-85.4%).** Continued from step 40,000, one VM, 5.9 h,
 > 16.1 units, balance 138.35, no sessions. The first run had 39/50; both are reported, this policy is used for M2 (SPEC).
 > - Policy: `.local/diffusion/seed0/policy` (1.05 GB, the only copy; `model.safetensors` sha256 starts 141a4258e811c3ac).
 >   Results: `results/diffusion-seed0.json`, `results/diffusion-seed0-run1.json`, comparison in PLAN.
@@ -24,7 +32,7 @@
 >   limited to that repo; Om has no time for it now. Never put the account-wide token on a Colab machine.
 >
 > **26 Dec 07:10, diffusion run finished on the VM (39/50) but the trained policy is lost. Needs Om's OK to train again from
-> step 40,000.** Trained 100,000 steps, evaluated 39/50 (78.0%, 64.8-87.2%) by 05:57; ACT seed 0 had 33/50.
+> step 40,000.** Trained 100,000 steps, evaluated 39/50 (78.0%, 64.0-88.5%) by 05:57; ACT seed 0 had 33/50.
 > - Cause: the internet line went bad at about 02:50 (2 s latency, 0.01 MB/s at 07:09, router fine, laptop idle). The launcher
 >   could not fetch the 1 GB policy and released the VM at its 9.5 h limit. Cost 25.8 units, balance 154.48, 0 assignments.
 > - Saved: the full checkpoint of step 40,000 (checksums verified, `.local/diffusion/seed0/packs/`), the score and 39 of 50

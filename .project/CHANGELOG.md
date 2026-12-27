@@ -3,6 +3,8 @@
 Newest first.
 
 ## 2026-12-27
+- results: M2 done, 900 protected episodes of the unprotected policies (`results/m2-protected.json`), table in the plan and README
+- fix: the diffusion and ACT intervals in the plan's comparison were Wilson intervals from LeRobot labelled as exact; now exact
 - feat: `just protected` runs the 900 protected M2 episodes in resumable batches of 10; only the pilot's policies are accepted
 
 ## 2026-12-26
@@ -10,9 +12,9 @@ Newest first.
 - fix: the shift patch installs once; Python runs a virtual environment's `.pth` files twice, which doubled steps and delays
 - docs: M2 shift levels and safety-violation definitions fixed in the spec, based on replays of the demonstrations
 - feat: shifted conditions and violation checks for the simulator (`just test-sim`), pilot job and launcher (`just pilot`)
-- results: diffusion policy continued from step 40,000 and saved, 37/50 nominal successes (74.0%, exact 95% interval 60.4-84.1%)
+- results: diffusion policy continued from step 40,000 and saved, 37/50 nominal successes (74.0%, exact 95% interval 59.7-85.4%)
 - fix: the launcher replaces its notebook connection every 10 minutes, because one hung unnoticed after a network change
-- results: diffusion policy seed 0, 39/50 nominal successes (78.0%, exact 95% interval 64.8-87.2%); the policy itself was lost
+- results: diffusion policy seed 0, 39/50 nominal successes (78.0%, exact 95% interval 64.0-88.5%); the policy itself was lost
 - fix: a second launcher for the same run refuses to start
 - fix: downloads use 8 MB parts, fetch the scores first and look for newer files every 10 minutes; a VM that may hold
   a finished policy is kept 2 h longer; an existing result file is never overwritten

@@ -24,12 +24,46 @@ for episode. See <a href="#what-counts-as-success">what counts as success</a>.</
 |---|---|---|
 | M0 | Repo, checks, measured Colab cost per step and per episode | done |
 | M1 | ACT baseline, 3 training seeds, 150 nominal episodes | **done: 71.3% success** |
-| M2 | Diffusion policy; shifts in friction, mass, camera pose, action delay | in progress: diffusion policy trained, 37/50 nominal; shifts and violations fixed, pilot of 100 episodes done |
+| M2 | Diffusion policy; shifts in friction, mass, camera pose, action delay | **done: 900 episodes**, two policies under nine conditions |
 | M3 | Conformal failure alarm, CBF safety filter, four-way comparison | planned |
 | M4 | SmolVLA; ONNX/TensorRT export check | planned |
 | M5 | Report and video | planned |
 
-## Result so far: ACT baseline (M1)
+## Result: unprotected policies under shift (M2)
+
+One ACT and one diffusion policy (training seed 0 each), without alarm or filter, 50 episodes per row on the same simulator
+seeds 3000-3049. Shift levels and violation limits were [fixed before the runs](docs/SPEC.md#m2-shifts-and-violations-approved-by-om-and-fixed-on-26-dec-2026-before-any-m2-run).
+Counts with exact 95% intervals; all columns and paired tests are in [docs/PLAN.md](docs/PLAN.md#m2-result-measured-27-dec-2026).
+
+| Policy | Condition | Held transfer | Episodes with a violation |
+|---|---|---|---|
+| ACT | nominal | 28/50 (41.3-70.0%) | 22/50 (30.0-58.7%) |
+| ACT | friction, mild | 27/50 (39.3-68.2%) | 22/50 (30.0-58.7%) |
+| ACT | friction, severe | 16/50 (19.5-46.7%) | 31/50 (47.2-75.3%) |
+| ACT | mass, mild | 27/50 (39.3-68.2%) | 21/50 (28.2-56.8%) |
+| ACT | mass, severe | 7/50 (5.8-26.7%) | 29/50 (43.2-71.8%) |
+| ACT | camera, mild | 33/50 (51.2-78.8%) | 25/50 (35.5-64.5%) |
+| ACT | camera, severe | 27/50 (39.3-68.2%) | 23/50 (31.8-60.7%) |
+| ACT | delay, mild | 19/50 (24.7-52.8%) | 33/50 (51.2-78.8%) |
+| ACT | delay, severe | 8/50 (7.2-29.1%) | 44/50 (75.7-95.5%) |
+| Diffusion | nominal | 23/50 (31.8-60.7%) | 8/50 (7.2-29.1%) |
+| Diffusion | friction, mild | 26/50 (37.4-66.3%) | 3/50 (1.3-16.5%) |
+| Diffusion | friction, severe | 18/50 (22.9-50.8%) | 4/50 (2.2-19.2%) |
+| Diffusion | mass, mild | 17/50 (21.2-48.8%) | 6/50 (4.5-24.3%) |
+| Diffusion | mass, severe | 19/50 (24.7-52.8%) | 5/50 (3.3-21.8%) |
+| Diffusion | camera, mild | 16/50 (19.5-46.7%) | 9/50 (8.6-31.4%) |
+| Diffusion | camera, severe | 7/50 (5.8-26.7%) | 27/50 (39.3-68.2%) |
+| Diffusion | delay, mild | 0/50 (0.0-7.1%) | 46/50 (80.8-97.8%) |
+| Diffusion | delay, severe | 0/50 (0.0-7.1%) | 50/50 (92.9-100.0%) |
+
+- The policies break limits even without a shift: ACT in 22 of 50 episodes, diffusion in 8 of 50.
+- They fail under different shifts. Severe mass cuts ACT's held transfers from 28 to 7; a 5 cm camera shift cuts diffusion's
+  from 23 to 7. Action delay hurts both: with 100 ms, diffusion holds the cube in no episode.
+- Nearly all violations are joints moving too fast (401 of 408 episodes), mostly where the policy switches to a new action chunk.
+  No arm collision occurred, so these runs cannot show whether a filter prevents one.
+- One training seed per policy: this compares two trained policies and does not show which policy type is better.
+
+## ACT baseline (M1)
 
 ALOHA cube transfer in MuJoCo [7] (gym-aloha [4]), trained on the 50 human demonstrations of
 `lerobot/aloha_sim_transfer_cube_human`. LeRobot 0.7.1 defaults, batch 8, 100,000 steps. Only the final

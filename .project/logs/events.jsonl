@@ -5,3 +5,4 @@
 {"ts":"2026-12-26T17:54:55+01:00","type":"result","item":"diffusion-seed0","from":"39/50, policy lost","to":"37/50, policy saved","tier":2,"by":"claude-code","reason":"continued from step 40,000, approved by Om","rollback":"git revert"}
 {"ts":"2026-12-26T19:51:56+01:00","type":"decision","item":"m2-definitions","from":"draft","to":"fixed","tier":2,"by":"claude-code","reason":"approved by Om; pilot built, not run","rollback":"git revert"}
 {"ts":"2026-12-26T23:22:33+01:00","type":"result","item":"m2-pilot","from":"built","to":"done, definitions unchanged","tier":2,"by":"claude-code","reason":"100 episodes on seeds 1500-1509, approved by Om, 3.62 units","rollback":"git revert"}
+{"ts":"2026-12-27T08:54:17+01:00","type":"result","item":"m2-protected","from":"built","to":"done","tier":2,"by":"claude-code","reason":"900 episodes on seeds 3000-3049, approved by Om, 21.2 units","rollback":"git revert"}

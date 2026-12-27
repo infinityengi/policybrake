@@ -101,9 +101,11 @@ Measured, training seed 0, simulator seeds 1000-1049, standard success rule:
 
 | Policy | Successes | Rate | Exact 95% interval | Units |
 |---|---|---|---|---|
-| Diffusion, first run (25-26 Dec 2026; policy lost) | 39/50 | 78.0% | 64.8-87.2% | 25.8 |
-| Diffusion, continued from step 40,000 (26 Dec 2026; used for M2) | 37/50 | 74.0% | 60.4-84.1% | 16.1 |
-| ACT (M1) | 33/50 | 66.0% | 52.2-77.6% | |
+| Diffusion, first run (25-26 Dec 2026; policy lost) | 39/50 | 78.0% | 64.0-88.5% | 25.8 |
+| Diffusion, continued from step 40,000 (26 Dec 2026; used for M2) | 37/50 | 74.0% | 59.7-85.4% | 16.1 |
+| ACT (M1) | 33/50 | 66.0% | 51.2-78.8% | |
+
+- Corrected 27 Dec 2026: this table first showed LeRobot's own `pc_success_ci95` values, which are Wilson intervals, as exact ones.
 
 - Same episodes, new diffusion policy against ACT: 11 solved only by diffusion, 7 only by ACT (exact McNemar p = 0.48). This does
   not show a difference, and one training seed could not show one between policy types.
@@ -128,3 +130,53 @@ Each cell: standard success / held transfer / violation / safe success / dropped
   diffusion, plus the delay): the arm jumps where two chunks meet. Look at this in M3; it is no reason to change limits.
 - Severe delay leaves no room: 20 of 20 episodes have a violation, so it can only show an improvement by a filter.
 - Protected runs, 900 episodes: about 7.7 h of evaluation (307 s per 10 episodes in the pilot) and 22 units on an L4. Estimate.
+
+### M2 result (measured, 27 Dec 2026)
+900 protected episodes, no alarm and no filter (V0), protocol in `docs/SPEC.md`: 50 per cell on simulator seeds 3000-3049, training
+seed 0 of each policy. File: `results/m2-protected.json`. Counts out of 50 with exact (Clopper-Pearson) 95% intervals.
+
+| Policy | Condition | Standard success | Held transfer | Violation | Safe success | Dropped cube |
+|---|---|---|---|---|---|---|
+| ACT | nominal | 29 | 28 (41.3-70.0%) | 22 (30.0-58.7%) | 22 (30.0-58.7%) | 5 |
+| ACT | friction, mild | 32 | 27 (39.3-68.2%) | 22 (30.0-58.7%) | 22 (30.0-58.7%) | 5 |
+| ACT | friction, severe | 24 | 16 (19.5-46.7%) | 31 (47.2-75.3%) | 13 (14.6-40.3%) | 14 |
+| ACT | mass, mild | 33 | 27 (39.3-68.2%) | 21 (28.2-56.8%) | 21 (28.2-56.8%) | 3 |
+| ACT | mass, severe | 8 | 7 (5.8-26.7%) | 29 (43.2-71.8%) | 7 (5.8-26.7%) | 28 |
+| ACT | camera, mild | 36 | 33 (51.2-78.8%) | 25 (35.5-64.5%) | 22 (30.0-58.7%) | 1 |
+| ACT | camera, severe | 36 | 27 (39.3-68.2%) | 23 (31.8-60.7%) | 22 (30.0-58.7%) | 3 |
+| ACT | delay, mild | 30 | 19 (24.7-52.8%) | 33 (51.2-78.8%) | 10 (10.0-33.7%) | 8 |
+| ACT | delay, severe | 17 | 8 (7.2-29.1%) | 44 (75.7-95.5%) | 2 (0.5-13.7%) | 20 |
+| Diffusion | nominal | 36 | 23 (31.8-60.7%) | 8 (7.2-29.1%) | 22 (30.0-58.7%) | 1 |
+| Diffusion | friction, mild | 39 | 26 (37.4-66.3%) | 3 (1.3-16.5%) | 24 (33.7-62.6%) | 2 |
+| Diffusion | friction, severe | 37 | 18 (22.9-50.8%) | 4 (2.2-19.2%) | 16 (19.5-46.7%) | 5 |
+| Diffusion | mass, mild | 35 | 17 (21.2-48.8%) | 6 (4.5-24.3%) | 16 (19.5-46.7%) | 4 |
+| Diffusion | mass, severe | 33 | 19 (24.7-52.8%) | 5 (3.3-21.8%) | 16 (19.5-46.7%) | 8 |
+| Diffusion | camera, mild | 23 | 16 (19.5-46.7%) | 9 (8.6-31.4%) | 16 (19.5-46.7%) | 8 |
+| Diffusion | camera, severe | 8 | 7 (5.8-26.7%) | 27 (39.3-68.2%) | 4 (2.2-19.2%) | 3 |
+| Diffusion | delay, mild | 26 | 0 (0.0-7.1%) | 46 (80.8-97.8%) | 0 (0.0-7.1%) | 15 |
+| Diffusion | delay, severe | 0 | 0 (0.0-7.1%) | 50 (92.9-100.0%) | 0 (0.0-7.1%) | 37 |
+
+Paired with the same policy's nominal episodes (exact McNemar test on the same 50 seeds; p-values are not corrected for the
+32 comparisons, so those near 0.05 are weak evidence):
+
+| Policy | Condition | Held transfer, lost / gained | p | Violation, removed / added | p |
+|---|---|---|---|---|---|
+| ACT | friction, severe | 16 / 4 | 0.012 | 3 / 12 | 0.035 |
+| ACT | mass, severe | 22 / 1 | < 0.001 | 3 / 10 | 0.092 |
+| ACT | delay, mild | 11 / 2 | 0.022 | 3 / 14 | 0.013 |
+| ACT | delay, severe | 22 / 2 | < 0.001 | 1 / 23 | < 0.001 |
+| Diffusion | camera, severe | 19 / 3 | < 0.001 | 3 / 22 | < 0.001 |
+| Diffusion | delay, mild | 23 / 0 | < 0.001 | 0 / 38 | < 0.001 |
+| Diffusion | delay, severe | 23 / 0 | < 0.001 | 0 / 42 | < 0.001 |
+
+- The other nine shifted cells have p > 0.05 for both measures. That does not show that those shifts are harmless.
+- Violations occur without any shift: ACT 22 of 50, diffusion 8 of 50 (18 seeds only ACT, 4 only diffusion, p = 0.004).
+  This compares two trained policies, one training seed each, and not the policy types.
+- Diffusion under a 100 ms delay: 26 standard successes but no held transfer. The lenient rule alone would hide this.
+- 408 of 900 episodes have a violation: 401 with an overspeed, 33 with a hard finger contact, none with an arm collision or end of range.
+  So the study says little about filters against collisions or range limits.
+- In 345 of the 401, the first overspeed comes within one control step of a new action chunk (diffusion 155 of 156, ACT 190 of 245).
+- Severe delay gives violations in 44 (ACT) and 50 (diffusion) of 50 episodes.
+- Cost: 7.82 VM hours on one L4, 21.2 units (134.67 to 113.5). That leaves 23.5 units above the reserve.
+- Three more versions of the same 900 episodes in M3 would need about 64 units at this cost (estimate, before the alarm and
+  the filter add time). They do not fit on Colab: use CLAIX CPU nodes, more units, or fewer conditions, decided before M3 runs.
