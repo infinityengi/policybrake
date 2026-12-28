@@ -1,0 +1,4445 @@
+{
+ "host": {
+  "machine": "colab",
+  "gpu": "NVIDIA L4, 23034 MiB, 580.82.07",
+  "cpu_logical": 12,
+  "python": "3.12"
+ },
+ "lerobot": "lerobot[training,aloha,diffusion]==0.7.1",
+ "device": "cuda",
+ "install_s": 31.5,
+ "packages": [
+  "absl-py==2.5.1",
+  "accelerate==1.16.0",
+  "anyio==4.16.0",
+  "attrs==26.1.0",
+  "av==15.1.0",
+  "brotli==1.2.1",
+  "certifi==2026.11.20",
+  "charset-normalizer==3.5.3",
+  "click==8.5.1",
+  "cloudpickle==3.1.3",
+  "cmake==4.5.1",
+  "cuda-bindings==13.5.1",
+  "cuda-pathfinder==1.10.1",
+  "cuda-toolkit==13.0.3.0",
+  "datasets==5.2.0",
+  "diffusers==0.39.0",
+  "dill==0.4.1",
+  "dm-control==1.0.41",
+  "dm-env==2.0",
+  "dm-tree==0.1.10",
+  "draccus==0.11.6",
+  "einops==0.8.2",
+  "etils==1.15.0",
+  "farama-notifications==0.0.6",
+  "filelock==4.7.0",
+  "fsspec==2026.9.0",
+  "glfw==2.11.1",
+  "gym-aloha==0.1.5",
+  "gymnasium==1.4.0",
+  "h11==0.16.0",
+  "hf-xet==1.8.2",
+  "httpcore==1.0.9",
+  "httpcore2==2.18.1",
+  "httptools==0.9.0",
+  "httpx==0.29.0",
+  "httpx2==2.18.1",
+  "huggingface-hub==1.33.0",
+  "idna==3.22",
+  "imageio==2.39.0",
+  "imageio-ffmpeg==0.8.2",
+  "importlib-metadata==10.2.0",
+  "jinja2==3.1.6",
+  "jsonlines==4.0.0",
+  "labmaze==1.0.6",
+  "lazy-importer==0.1.0",
+  "lerobot==0.7.1",
+  "lxml==6.2.1",
+  "markupsafe==3.0.4",
+  "mergedeep==1.3.4",
+  "mpmath==1.3.0",
+  "mujoco==3.8.1",
+  "multiprocess==0.70.19",
+  "mypy-extensions==1.2.0",
+  "networkx==3.7",
+  "numpy==2.5.5",
+  "nvidia-cublas==13.1.1.3",
+  "nvidia-cuda-cupti==13.0.85",
+  "nvidia-cuda-nvrtc==13.0.88",
+  "nvidia-cuda-runtime==13.0.96",
+  "nvidia-cudnn-cu13==9.24.0.43",
+  "nvidia-cufft==12.0.0.61",
+  "nvidia-cufile==1.15.1.6",
+  "nvidia-curand==10.4.0.35",
+  "nvidia-cusolver==12.0.4.66",
+  "nvidia-cusparse==12.6.3.3",
+  "nvidia-cusparselt-cu13==0.8.1",
+  "nvidia-ml-py==13.620.70",
+  "nvidia-nccl-cu13==2.30.7",
+  "nvidia-nvjitlink==13.5.79",
+  "nvidia-nvshmem-cu13==3.4.5",
+  "nvidia-nvtx==13.0.85",
+  "opencv-python-headless==4.14.0.94",
+  "orjson==3.13.0",
+  "packaging==26.4",
+  "pandas==3.1.2",
+  "pillow==13.0.0",
+  "protobuf==7.37.1",
+  "psutil==7.2.2",
+  "pyarrow==27.0.0",
+  "pyopengl==4.0.0",
+  "pyparsing==3.3.4",
+  "python-dateutil==4.0.0",
+  "python-dotenv==1.2.4",
+  "python-multipart==0.0.37",
+  "pyyaml==6.0.5",
+  "regex==2026.12.19",
+  "requests==2.34.2",
+  "safetensors==0.8.0",
+  "scipy==1.18.1",
+  "setuptools==84.2.1",
+  "starlette==1.11.2",
+  "sympy==1.14.0",
+  "termcolor==3.4.0",
+  "toml==0.10.2",
+  "torch==2.14.1+cu130",
+  "torchcodec==0.17.0+cu130",
+  "torchvision==0.29.1+cu130",
+  "tqdm==4.70.2",
+  "trackio==0.47.1",
+  "triton==3.8.0",
+  "truststore==0.10.5",
+  "typing-extensions==4.16.0",
+  "typing-inspect==0.9.0",
+  "tzdata==2026.6",
+  "urllib3==2.8.1",
+  "uvicorn==0.58.0",
+  "uvloop==0.24.0",
+  "watchfiles==1.3.0",
+  "websockets==17.4",
+  "wrapt==2.5.2",
+  "xxhash==4.1.0",
+  "zipp==4.1.2"
+ ],
+ "finished_at": "2026-12-27T21:04:56Z",
+ "vm_hours": 1.13,
+ "vms": 1,
+ "policy_sha256": {
+  "act": "9e0576fbe52d022c39a856ef19d1a20308e646ab08a328b080817e1dea11099d",
+  "diffusion": "141a4258e811c3ac044018d5441599c874c6782d4bb29b3773c9182a3e3a7107"
+ },
+ "filter": {
+  "margin": 0.9,
+  "model_error": 0.0
+ },
+ "verdict": {
+  "overspeed_episodes": 0,
+  "of": 120,
+  "keep": true
+ },
+ "runs": [
+  {
+   "name": "act-nominal",
+   "policy": "act",
+   "condition": "nominal",
+   "eval_wall_s": 597.1,
+   "seeds": [
+    2500,
+    2501,
+    2502,
+    2503,
+    2504,
+    2505,
+    2506,
+    2507,
+    2508,
+    2509,
+    2510,
+    2511,
+    2512,
+    2513,
+    2514,
+    2515,
+    2516,
+    2517,
+    2518,
+    2519
+   ],
+   "n_held": 14,
+   "n_standard": 17,
+   "n_violation": 2,
+   "n_safe_success": 14,
+   "n_dropped": 0,
+   "n_overspeed": 0,
+   "n_filter_steps": 81,
+   "episodes": [
+    {
+     "seed": 2500,
+     "condition": "nominal",
+     "steps": 332,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 49.8,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.13,
+      "shoulder": 2.72,
+      "elbow": 0.65,
+      "forearm_roll": 0.98,
+      "wrist_angle": 1.1,
+      "wrist_rotate": 5.8
+     },
+     "min_range_margin": 0.3669,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.959,
+      "ms_p99": 1.063
+     }
+    },
+    {
+     "seed": 2501,
+     "condition": "nominal",
+     "steps": 356,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 119.5,
+     "max_finger_n": 5.0,
+     "max_speed": {
+      "waist": 0.33,
+      "shoulder": 3.9,
+      "elbow": 0.88,
+      "forearm_roll": 2.63,
+      "wrist_angle": 2.74,
+      "wrist_rotate": 7.68
+     },
+     "min_range_margin": 0.4213,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.946,
+      "ms_p99": 1.095
+     }
+    },
+    {
+     "seed": 2502,
+     "condition": "nominal",
+     "steps": 363,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.68,
+      "shoulder": 5.05,
+      "elbow": 0.89,
+      "forearm_roll": 1.55,
+      "wrist_angle": 1.47,
+      "wrist_rotate": 4.77
+     },
+     "min_range_margin": 0.3754,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.0035,
+      "ms_median": 0.922,
+      "ms_p99": 1.061
+     }
+    },
+    {
+     "seed": 2503,
+     "condition": "nominal",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.7,
+      "shoulder": 3.74,
+      "elbow": 1.16,
+      "forearm_roll": 3.7,
+      "wrist_angle": 2.65,
+      "wrist_rotate": 6.4
+     },
+     "min_range_margin": 0.3848,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.9,
+      "ms_p99": 1.025
+     }
+    },
+    {
+     "seed": 2504,
+     "condition": "nominal",
+     "steps": 359,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 6.9,
+     "max_speed": {
+      "waist": 1.68,
+      "shoulder": 5.09,
+      "elbow": 0.92,
+      "forearm_roll": 2.24,
+      "wrist_angle": 1.35,
+      "wrist_rotate": 6.5
+     },
+     "min_range_margin": 0.3904,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.0128,
+      "ms_median": 0.891,
+      "ms_p99": 1.02
+     }
+    },
+    {
+     "seed": 2505,
+     "condition": "nominal",
+     "steps": 389,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 163.5,
+     "max_finger_n": 1.8,
+     "max_speed": {
+      "waist": 0.35,
+      "shoulder": 3.38,
+      "elbow": 0.86,
+      "forearm_roll": 1.8,
+      "wrist_angle": 1.58,
+      "wrist_rotate": 7.95
+     },
+     "min_range_margin": 0.3944,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.0047,
+      "ms_median": 0.881,
+      "ms_p99": 1.0
+     }
+    },
+    {
+     "seed": 2506,
+     "condition": "nominal",
+     "steps": 394,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 103.0,
+     "max_finger_n": 2.4,
+     "max_speed": {
+      "waist": 1.91,
+      "shoulder": 3.96,
+      "elbow": 0.82,
+      "forearm_roll": 4.04,
+      "wrist_angle": 1.34,
+      "wrist_rotate": 4.1
+     },
+     "min_range_margin": 0.4099,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 2,
+      "fallbacks": 1,
+      "max_change_rad": 0.0776,
+      "ms_median": 0.874,
+      "ms_p99": 0.975
+     }
+    },
+    {
+     "seed": 2507,
+     "condition": "nominal",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": 3.26,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 544.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.38,
+      "shoulder": 5.05,
+      "elbow": 1.15,
+      "forearm_roll": 2.21,
+      "wrist_angle": 2.48,
+      "wrist_rotate": 5.2
+     },
+     "min_range_margin": 0.3978,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.0053,
+      "ms_median": 0.873,
+      "ms_p99": 0.993
+     }
+    },
+    {
+     "seed": 2508,
+     "condition": "nominal",
+     "steps": 362,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 55.4,
+     "max_finger_n": 0.7,
+     "max_speed": {
+      "waist": 2.49,
+      "shoulder": 3.33,
+      "elbow": 0.82,
+      "forearm_roll": 3.65,
+      "wrist_angle": 2.72,
+      "wrist_rotate": 5.47
+     },
+     "min_range_margin": 0.4196,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.0041,
+      "ms_median": 0.872,
+      "ms_p99": 0.978
+     }
+    },
+    {
+     "seed": 2509,
+     "condition": "nominal",
+     "steps": 353,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 174.7,
+     "max_finger_n": 0.7,
+     "max_speed": {
+      "waist": 0.9,
+      "shoulder": 3.9,
+      "elbow": 1.19,
+      "forearm_roll": 3.28,
+      "wrist_angle": 2.33,
+      "wrist_rotate": 6.58
+     },
+     "min_range_margin": 0.4339,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.868,
+      "ms_p99": 0.995
+     }
+    },
+    {
+     "seed": 2510,
+     "condition": "nominal",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 333.6,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 2.49,
+      "shoulder": 4.0,
+      "elbow": 0.88,
+      "forearm_roll": 2.02,
+      "wrist_angle": 1.8,
+      "wrist_rotate": 6.81
+     },
+     "min_range_margin": 0.4186,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.0037,
+      "ms_median": 0.967,
+      "ms_p99": 1.108
+     }
+    },
+    {
+     "seed": 2511,
+     "condition": "nominal",
+     "steps": 400,
+     "held": false,
+     "max_reward": 1,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 3.2,
+     "max_speed": {
+      "waist": 2.46,
+      "shoulder": 4.66,
+      "elbow": 1.25,
+      "forearm_roll": 2.86,
+      "wrist_angle": 2.28,
+      "wrist_rotate": 7.97
+     },
+     "min_range_margin": 0.4188,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 2,
+      "fallbacks": 0,
+      "max_change_rad": 0.067,
+      "ms_median": 0.947,
+      "ms_p99": 1.086
+     }
+    },
+    {
+     "seed": 2512,
+     "condition": "nominal",
+     "steps": 397,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 99.1,
+     "max_finger_n": 4.5,
+     "max_speed": {
+      "waist": 2.11,
+      "shoulder": 2.55,
+      "elbow": 0.81,
+      "forearm_roll": 3.42,
+      "wrist_angle": 1.41,
+      "wrist_rotate": 7.44
+     },
+     "min_range_margin": 0.4155,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.041,
+      "ms_median": 0.93,
+      "ms_p99": 1.132
+     }
+    },
+    {
+     "seed": 2513,
+     "condition": "nominal",
+     "steps": 400,
+     "held": false,
+     "max_reward": 1,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": 6.12,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 83.8,
+     "max_speed": {
+      "waist": 0.2,
+      "shoulder": 3.57,
+      "elbow": 1.19,
+      "forearm_roll": 4.05,
+      "wrist_angle": 3.23,
+      "wrist_rotate": 7.19
+     },
+     "min_range_margin": 0.401,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 64,
+      "fallbacks": 29,
+      "max_change_rad": 0.3582,
+      "ms_median": 0.918,
+      "ms_p99": 7.092
+     }
+    },
+    {
+     "seed": 2514,
+     "condition": "nominal",
+     "steps": 366,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 447.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.6,
+      "shoulder": 4.0,
+      "elbow": 1.03,
+      "forearm_roll": 2.31,
+      "wrist_angle": 2.35,
+      "wrist_rotate": 6.86
+     },
+     "min_range_margin": 0.4004,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.0143,
+      "ms_median": 0.907,
+      "ms_p99": 1.029
+     }
+    },
+    {
+     "seed": 2515,
+     "condition": "nominal",
+     "steps": 355,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 48.8,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 2.14,
+      "shoulder": 3.97,
+      "elbow": 0.78,
+      "forearm_roll": 1.62,
+      "wrist_angle": 2.31,
+      "wrist_rotate": 7.99
+     },
+     "min_range_margin": 0.3891,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 2,
+      "fallbacks": 0,
+      "max_change_rad": 0.0306,
+      "ms_median": 0.892,
+      "ms_p99": 1.051
+     }
+    },
+    {
+     "seed": 2516,
+     "condition": "nominal",
+     "steps": 398,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 60.4,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.23,
+      "shoulder": 3.72,
+      "elbow": 0.96,
+      "forearm_roll": 1.87,
+      "wrist_angle": 1.69,
+      "wrist_rotate": 7.18
+     },
+     "min_range_margin": 0.4026,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.879,
+      "ms_p99": 0.989
+     }
+    },
+    {
+     "seed": 2517,
+     "condition": "nominal",
+     "steps": 362,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 127.3,
+     "max_finger_n": 2.3,
+     "max_speed": {
+      "waist": 1.33,
+      "shoulder": 2.29,
+      "elbow": 0.83,
+      "forearm_roll": 1.97,
+      "wrist_angle": 1.25,
+      "wrist_rotate": 7.96
+     },
+     "min_range_margin": 0.4044,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 2,
+      "fallbacks": 0,
+      "max_change_rad": 0.0021,
+      "ms_median": 0.877,
+      "ms_p99": 1.0
+     }
+    },
+    {
+     "seed": 2518,
+     "condition": "nominal",
+     "steps": 375,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 21.9,
+     "max_finger_n": 1.0,
+     "max_speed": {
+      "waist": 0.19,
+      "shoulder": 3.94,
+      "elbow": 0.66,
+      "forearm_roll": 1.56,
+      "wrist_angle": 1.9,
+      "wrist_rotate": 5.91
+     },
+     "min_range_margin": 0.397,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.876,
+      "ms_p99": 0.984
+     }
+    },
+    {
+     "seed": 2519,
+     "condition": "nominal",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 62.1,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.29,
+      "shoulder": 5.02,
+      "elbow": 0.95,
+      "forearm_roll": 2.02,
+      "wrist_angle": 2.07,
+      "wrist_rotate": 7.33
+     },
+     "min_range_margin": 0.4272,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.0094,
+      "ms_median": 0.876,
+      "ms_p99": 0.957
+     }
+    }
+   ]
+  },
+  {
+   "name": "act-camera-severe",
+   "policy": "act",
+   "condition": "camera-severe",
+   "eval_wall_s": 589.2,
+   "seeds": [
+    2500,
+    2501,
+    2502,
+    2503,
+    2504,
+    2505,
+    2506,
+    2507,
+    2508,
+    2509,
+    2510,
+    2511,
+    2512,
+    2513,
+    2514,
+    2515,
+    2516,
+    2517,
+    2518,
+    2519
+   ],
+   "n_held": 8,
+   "n_standard": 12,
+   "n_violation": 0,
+   "n_safe_success": 8,
+   "n_dropped": 1,
+   "n_overspeed": 0,
+   "n_filter_steps": 51,
+   "episodes": [
+    {
+     "seed": 2500,
+     "condition": "camera-severe",
+     "steps": 377,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.18,
+      "shoulder": 5.08,
+      "elbow": 0.78,
+      "forearm_roll": 1.82,
+      "wrist_angle": 1.58,
+      "wrist_rotate": 7.8
+     },
+     "min_range_margin": 0.3964,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 2,
+      "fallbacks": 0,
+      "max_change_rad": 0.06,
+      "ms_median": 0.969,
+      "ms_p99": 1.078
+     }
+    },
+    {
+     "seed": 2501,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 296.2,
+     "max_finger_n": 3.7,
+     "max_speed": {
+      "waist": 0.36,
+      "shoulder": 3.47,
+      "elbow": 0.79,
+      "forearm_roll": 2.39,
+      "wrist_angle": 2.68,
+      "wrist_rotate": 7.84
+     },
+     "min_range_margin": 0.4197,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.948,
+      "ms_p99": 1.071
+     }
+    },
+    {
+     "seed": 2502,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 240.7,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.74,
+      "shoulder": 3.5,
+      "elbow": 0.86,
+      "forearm_roll": 1.96,
+      "wrist_angle": 1.89,
+      "wrist_rotate": 6.46
+     },
+     "min_range_margin": 0.3395,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.933,
+      "ms_p99": 1.013
+     }
+    },
+    {
+     "seed": 2503,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 52.2,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.77,
+      "shoulder": 5.18,
+      "elbow": 1.26,
+      "forearm_roll": 2.04,
+      "wrist_angle": 1.98,
+      "wrist_rotate": 3.76
+     },
+     "min_range_margin": 0.3834,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 4,
+      "fallbacks": 0,
+      "max_change_rad": 0.0433,
+      "ms_median": 0.899,
+      "ms_p99": 1.066
+     }
+    },
+    {
+     "seed": 2504,
+     "condition": "camera-severe",
+     "steps": 350,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.62,
+      "shoulder": 4.37,
+      "elbow": 0.7,
+      "forearm_roll": 1.69,
+      "wrist_angle": 1.71,
+      "wrist_rotate": 7.69
+     },
+     "min_range_margin": 0.367,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.903,
+      "ms_p99": 1.045
+     }
+    },
+    {
+     "seed": 2505,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.64,
+      "shoulder": 5.12,
+      "elbow": 1.27,
+      "forearm_roll": 1.54,
+      "wrist_angle": 1.89,
+      "wrist_rotate": 6.19
+     },
+     "min_range_margin": 0.3889,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.0078,
+      "ms_median": 0.889,
+      "ms_p99": 1.005
+     }
+    },
+    {
+     "seed": 2506,
+     "condition": "camera-severe",
+     "steps": 368,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 149.4,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 2.49,
+      "shoulder": 4.96,
+      "elbow": 0.87,
+      "forearm_roll": 3.64,
+      "wrist_angle": 2.0,
+      "wrist_rotate": 7.26
+     },
+     "min_range_margin": 0.4207,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 2,
+      "fallbacks": 0,
+      "max_change_rad": 0.0096,
+      "ms_median": 0.881,
+      "ms_p99": 1.123
+     }
+    },
+    {
+     "seed": 2507,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 421.7,
+     "max_finger_n": 3.1,
+     "max_speed": {
+      "waist": 0.47,
+      "shoulder": 5.03,
+      "elbow": 1.08,
+      "forearm_roll": 1.95,
+      "wrist_angle": 2.48,
+      "wrist_rotate": 5.06
+     },
+     "min_range_margin": 0.3668,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.0019,
+      "ms_median": 0.887,
+      "ms_p99": 0.981
+     }
+    },
+    {
+     "seed": 2508,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 1,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 15.4,
+     "max_speed": {
+      "waist": 2.1,
+      "shoulder": 3.07,
+      "elbow": 1.25,
+      "forearm_roll": 3.98,
+      "wrist_angle": 2.59,
+      "wrist_rotate": 6.8
+     },
+     "min_range_margin": 0.4162,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.0302,
+      "ms_median": 0.876,
+      "ms_p99": 0.976
+     }
+    },
+    {
+     "seed": 2509,
+     "condition": "camera-severe",
+     "steps": 340,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.23,
+      "shoulder": 3.83,
+      "elbow": 1.07,
+      "forearm_roll": 1.61,
+      "wrist_angle": 1.22,
+      "wrist_rotate": 7.41
+     },
+     "min_range_margin": 0.3985,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.878,
+      "ms_p99": 0.961
+     }
+    },
+    {
+     "seed": 2510,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 94.6,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.29,
+      "shoulder": 3.14,
+      "elbow": 0.9,
+      "forearm_roll": 2.4,
+      "wrist_angle": 1.52,
+      "wrist_rotate": 6.01
+     },
+     "min_range_margin": 0.4147,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.964,
+      "ms_p99": 1.06
+     }
+    },
+    {
+     "seed": 2511,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 14.7,
+     "max_speed": {
+      "waist": 2.03,
+      "shoulder": 2.6,
+      "elbow": 1.26,
+      "forearm_roll": 4.05,
+      "wrist_angle": 2.74,
+      "wrist_rotate": 6.69
+     },
+     "min_range_margin": 0.4162,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 26,
+      "fallbacks": 15,
+      "max_change_rad": 0.0873,
+      "ms_median": 0.948,
+      "ms_p99": 6.786
+     }
+    },
+    {
+     "seed": 2512,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": 3.06,
+     "max_table_n": 65.1,
+     "max_finger_n": 11.8,
+     "max_speed": {
+      "waist": 2.47,
+      "shoulder": 4.57,
+      "elbow": 1.12,
+      "forearm_roll": 2.81,
+      "wrist_angle": 2.2,
+      "wrist_rotate": 4.1
+     },
+     "min_range_margin": 0.4193,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.0049,
+      "ms_median": 0.926,
+      "ms_p99": 1.009
+     }
+    },
+    {
+     "seed": 2513,
+     "condition": "camera-severe",
+     "steps": 368,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 28.1,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.26,
+      "shoulder": 3.47,
+      "elbow": 0.75,
+      "forearm_roll": 1.56,
+      "wrist_angle": 1.24,
+      "wrist_rotate": 7.23
+     },
+     "min_range_margin": 0.4051,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.9,
+      "ms_p99": 1.007
+     }
+    },
+    {
+     "seed": 2514,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 212.6,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 2.04,
+      "shoulder": 5.1,
+      "elbow": 0.93,
+      "forearm_roll": 3.02,
+      "wrist_angle": 1.65,
+      "wrist_rotate": 6.39
+     },
+     "min_range_margin": 0.3038,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.0051,
+      "ms_median": 0.898,
+      "ms_p99": 1.024
+     }
+    },
+    {
+     "seed": 2515,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.02,
+      "shoulder": 4.98,
+      "elbow": 1.25,
+      "forearm_roll": 4.01,
+      "wrist_angle": 2.83,
+      "wrist_rotate": 7.73
+     },
+     "min_range_margin": 0.3858,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 4,
+      "fallbacks": 0,
+      "max_change_rad": 0.2133,
+      "ms_median": 0.894,
+      "ms_p99": 1.329
+     }
+    },
+    {
+     "seed": 2516,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.33,
+      "shoulder": 5.16,
+      "elbow": 1.26,
+      "forearm_roll": 4.04,
+      "wrist_angle": 3.75,
+      "wrist_rotate": 7.88
+     },
+     "min_range_margin": 0.3857,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 4,
+      "fallbacks": 1,
+      "max_change_rad": 0.0466,
+      "ms_median": 0.881,
+      "ms_p99": 1.048
+     }
+    },
+    {
+     "seed": 2517,
+     "condition": "camera-severe",
+     "steps": 376,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 171.4,
+     "max_finger_n": 2.3,
+     "max_speed": {
+      "waist": 1.21,
+      "shoulder": 4.03,
+      "elbow": 0.94,
+      "forearm_roll": 2.43,
+      "wrist_angle": 3.25,
+      "wrist_rotate": 6.33
+     },
+     "min_range_margin": 0.4188,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.883,
+      "ms_p99": 0.997
+     }
+    },
+    {
+     "seed": 2518,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 88.5,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.26,
+      "shoulder": 5.18,
+      "elbow": 1.09,
+      "forearm_roll": 3.12,
+      "wrist_angle": 1.82,
+      "wrist_rotate": 7.16
+     },
+     "min_range_margin": 0.4018,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 2,
+      "fallbacks": 0,
+      "max_change_rad": 0.0716,
+      "ms_median": 0.881,
+      "ms_p99": 1.01
+     }
+    },
+    {
+     "seed": 2519,
+     "condition": "camera-severe",
+     "steps": 361,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.34,
+      "shoulder": 3.28,
+      "elbow": 1.26,
+      "forearm_roll": 2.44,
+      "wrist_angle": 1.99,
+      "wrist_rotate": 7.86
+     },
+     "min_range_margin": 0.3686,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 2,
+      "fallbacks": 0,
+      "max_change_rad": 0.0481,
+      "ms_median": 0.879,
+      "ms_p99": 1.072
+     }
+    }
+   ]
+  },
+  {
+   "name": "act-delay-severe",
+   "policy": "act",
+   "condition": "delay-severe",
+   "eval_wall_s": 597.9,
+   "seeds": [
+    2500,
+    2501,
+    2502,
+    2503,
+    2504,
+    2505,
+    2506,
+    2507,
+    2508,
+    2509,
+    2510,
+    2511,
+    2512,
+    2513,
+    2514,
+    2515,
+    2516,
+    2517,
+    2518,
+    2519
+   ],
+   "n_held": 5,
+   "n_standard": 12,
+   "n_violation": 1,
+   "n_safe_success": 5,
+   "n_dropped": 6,
+   "n_overspeed": 0,
+   "n_filter_steps": 108,
+   "episodes": [
+    {
+     "seed": 2500,
+     "condition": "delay-severe",
+     "steps": 361,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 143.5,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.13,
+      "shoulder": 2.64,
+      "elbow": 1.26,
+      "forearm_roll": 2.34,
+      "wrist_angle": 2.91,
+      "wrist_rotate": 7.15
+     },
+     "min_range_margin": 0.3639,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.067,
+      "ms_median": 0.97,
+      "ms_p99": 1.105
+     }
+    },
+    {
+     "seed": 2501,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.33,
+      "shoulder": 5.09,
+      "elbow": 1.06,
+      "forearm_roll": 2.32,
+      "wrist_angle": 2.74,
+      "wrist_rotate": 7.89
+     },
+     "min_range_margin": 0.4216,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.0102,
+      "ms_median": 0.954,
+      "ms_p99": 1.044
+     }
+    },
+    {
+     "seed": 2502,
+     "condition": "delay-severe",
+     "steps": 389,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.68,
+      "shoulder": 5.15,
+      "elbow": 1.26,
+      "forearm_roll": 1.82,
+      "wrist_angle": 1.8,
+      "wrist_rotate": 7.49
+     },
+     "min_range_margin": 0.3754,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 3,
+      "fallbacks": 0,
+      "max_change_rad": 0.1657,
+      "ms_median": 0.936,
+      "ms_p99": 1.211
+     }
+    },
+    {
+     "seed": 2503,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": 6.398,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.7,
+      "shoulder": 5.0,
+      "elbow": 1.26,
+      "forearm_roll": 4.05,
+      "wrist_angle": 3.16,
+      "wrist_rotate": 7.79
+     },
+     "min_range_margin": 0.3727,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 5,
+      "fallbacks": 0,
+      "max_change_rad": 0.2979,
+      "ms_median": 0.918,
+      "ms_p99": 4.063
+     }
+    },
+    {
+     "seed": 2504,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": 7.884,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.68,
+      "shoulder": 5.21,
+      "elbow": 1.26,
+      "forearm_roll": 1.99,
+      "wrist_angle": 2.32,
+      "wrist_rotate": 7.29
+     },
+     "min_range_margin": 0.39,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 3,
+      "fallbacks": 0,
+      "max_change_rad": 0.2039,
+      "ms_median": 0.912,
+      "ms_p99": 1.266
+     }
+    },
+    {
+     "seed": 2505,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 47.8,
+     "max_finger_n": 9.9,
+     "max_speed": {
+      "waist": 0.35,
+      "shoulder": 5.15,
+      "elbow": 0.79,
+      "forearm_roll": 3.56,
+      "wrist_angle": 2.34,
+      "wrist_rotate": 6.11
+     },
+     "min_range_margin": 0.3944,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 3,
+      "fallbacks": 0,
+      "max_change_rad": 0.1806,
+      "ms_median": 0.888,
+      "ms_p99": 1.014
+     }
+    },
+    {
+     "seed": 2506,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 6.1,
+     "max_speed": {
+      "waist": 1.91,
+      "shoulder": 1.84,
+      "elbow": 1.17,
+      "forearm_roll": 2.93,
+      "wrist_angle": 1.34,
+      "wrist_rotate": 3.44
+     },
+     "min_range_margin": 0.4099,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.887,
+      "ms_p99": 1.001
+     }
+    },
+    {
+     "seed": 2507,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": 3.46,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 602.3,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.81,
+      "shoulder": 5.14,
+      "elbow": 1.26,
+      "forearm_roll": 1.97,
+      "wrist_angle": 2.75,
+      "wrist_rotate": 6.6
+     },
+     "min_range_margin": 0.3837,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 8,
+      "fallbacks": 0,
+      "max_change_rad": 0.3475,
+      "ms_median": 0.883,
+      "ms_p99": 4.398
+     }
+    },
+    {
+     "seed": 2508,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 5.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 2.49,
+      "shoulder": 3.79,
+      "elbow": 1.09,
+      "forearm_roll": 3.7,
+      "wrist_angle": 2.72,
+      "wrist_rotate": 7.74
+     },
+     "min_range_margin": 0.4169,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 9,
+      "fallbacks": 0,
+      "max_change_rad": 0.3408,
+      "ms_median": 0.88,
+      "ms_p99": 5.798
+     }
+    },
+    {
+     "seed": 2509,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 150.7,
+     "max_finger_n": 1.6,
+     "max_speed": {
+      "waist": 0.66,
+      "shoulder": 4.93,
+      "elbow": 1.13,
+      "forearm_roll": 3.76,
+      "wrist_angle": 2.6,
+      "wrist_rotate": 5.2
+     },
+     "min_range_margin": 0.4338,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 4,
+      "fallbacks": 0,
+      "max_change_rad": 0.1833,
+      "ms_median": 0.878,
+      "ms_p99": 1.303
+     }
+    },
+    {
+     "seed": 2510,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 7.3,
+     "max_speed": {
+      "waist": 2.49,
+      "shoulder": 5.17,
+      "elbow": 1.26,
+      "forearm_roll": 3.38,
+      "wrist_angle": 3.84,
+      "wrist_rotate": 6.92
+     },
+     "min_range_margin": 0.4161,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 41,
+      "fallbacks": 9,
+      "max_change_rad": 0.2531,
+      "ms_median": 0.969,
+      "ms_p99": 6.752
+     }
+    },
+    {
+     "seed": 2511,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": 4.244,
+     "max_table_n": 163.6,
+     "max_finger_n": 11.5,
+     "max_speed": {
+      "waist": 2.45,
+      "shoulder": 5.14,
+      "elbow": 1.22,
+      "forearm_roll": 3.84,
+      "wrist_angle": 2.28,
+      "wrist_rotate": 4.3
+     },
+     "min_range_margin": 0.4172,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 3,
+      "fallbacks": 0,
+      "max_change_rad": 0.0627,
+      "ms_median": 0.951,
+      "ms_p99": 1.307
+     }
+    },
+    {
+     "seed": 2512,
+     "condition": "delay-severe",
+     "steps": 382,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 131.8,
+     "max_finger_n": 2.9,
+     "max_speed": {
+      "waist": 2.1,
+      "shoulder": 3.44,
+      "elbow": 1.26,
+      "forearm_roll": 3.9,
+      "wrist_angle": 2.16,
+      "wrist_rotate": 7.24
+     },
+     "min_range_margin": 0.4135,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 2,
+      "fallbacks": 0,
+      "max_change_rad": 0.0119,
+      "ms_median": 0.922,
+      "ms_p99": 1.061
+     }
+    },
+    {
+     "seed": 2513,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.19,
+      "shoulder": 2.54,
+      "elbow": 1.26,
+      "forearm_roll": 2.42,
+      "wrist_angle": 2.97,
+      "wrist_rotate": 3.77
+     },
+     "min_range_margin": 0.3984,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 2,
+      "fallbacks": 0,
+      "max_change_rad": 0.016,
+      "ms_median": 0.901,
+      "ms_p99": 1.012
+     }
+    },
+    {
+     "seed": 2514,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": 4.61,
+     "max_table_n": 498.8,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.77,
+      "shoulder": 5.17,
+      "elbow": 1.26,
+      "forearm_roll": 3.21,
+      "wrist_angle": 3.9,
+      "wrist_rotate": 5.8
+     },
+     "min_range_margin": 0.3842,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 6,
+      "fallbacks": 0,
+      "max_change_rad": 0.2704,
+      "ms_median": 0.891,
+      "ms_p99": 3.875
+     }
+    },
+    {
+     "seed": 2515,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 56.1,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 2.14,
+      "shoulder": 5.19,
+      "elbow": 1.02,
+      "forearm_roll": 3.66,
+      "wrist_angle": 3.8,
+      "wrist_rotate": 6.89
+     },
+     "min_range_margin": 0.3874,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 4,
+      "fallbacks": 0,
+      "max_change_rad": 0.1382,
+      "ms_median": 0.882,
+      "ms_p99": 1.148
+     }
+    },
+    {
+     "seed": 2516,
+     "condition": "delay-severe",
+     "steps": 382,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 124.3,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.23,
+      "shoulder": 3.34,
+      "elbow": 1.26,
+      "forearm_roll": 1.92,
+      "wrist_angle": 1.41,
+      "wrist_rotate": 7.91
+     },
+     "min_range_margin": 0.4039,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 3,
+      "fallbacks": 0,
+      "max_change_rad": 0.0935,
+      "ms_median": 0.879,
+      "ms_p99": 1.225
+     }
+    },
+    {
+     "seed": 2517,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 106.2,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.33,
+      "shoulder": 5.17,
+      "elbow": 1.26,
+      "forearm_roll": 2.89,
+      "wrist_angle": 2.87,
+      "wrist_rotate": 7.93
+     },
+     "min_range_margin": 0.3932,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 7,
+      "fallbacks": 0,
+      "max_change_rad": 0.3906,
+      "ms_median": 0.881,
+      "ms_p99": 6.126
+     }
+    },
+    {
+     "seed": 2518,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": 4.47,
+     "max_table_n": 0.0,
+     "max_finger_n": 9.3,
+     "max_speed": {
+      "waist": 0.26,
+      "shoulder": 4.27,
+      "elbow": 0.68,
+      "forearm_roll": 3.29,
+      "wrist_angle": 1.56,
+      "wrist_rotate": 7.38
+     },
+     "min_range_margin": 0.3971,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 3,
+      "fallbacks": 0,
+      "max_change_rad": 0.2254,
+      "ms_median": 0.881,
+      "ms_p99": 1.019
+     }
+    },
+    {
+     "seed": 2519,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": 7.68,
+     "max_table_n": 142.1,
+     "max_finger_n": 15.8,
+     "max_speed": {
+      "waist": 0.26,
+      "shoulder": 4.63,
+      "elbow": 0.96,
+      "forearm_roll": 1.91,
+      "wrist_angle": 2.07,
+      "wrist_rotate": 3.15
+     },
+     "min_range_margin": 0.4293,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.882,
+      "ms_p99": 0.965
+     }
+    }
+   ]
+  },
+  {
+   "name": "diffusion-nominal",
+   "policy": "diffusion",
+   "condition": "nominal",
+   "eval_wall_s": 642.6,
+   "seeds": [
+    2500,
+    2501,
+    2502,
+    2503,
+    2504,
+    2505,
+    2506,
+    2507,
+    2508,
+    2509,
+    2510,
+    2511,
+    2512,
+    2513,
+    2514,
+    2515,
+    2516,
+    2517,
+    2518,
+    2519
+   ],
+   "n_held": 6,
+   "n_standard": 15,
+   "n_violation": 0,
+   "n_safe_success": 6,
+   "n_dropped": 1,
+   "n_overspeed": 0,
+   "n_filter_steps": 0,
+   "episodes": [
+    {
+     "seed": 2500,
+     "condition": "nominal",
+     "steps": 349,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 234.1,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.18,
+      "shoulder": 4.08,
+      "elbow": 0.65,
+      "forearm_roll": 2.59,
+      "wrist_angle": 1.31,
+      "wrist_rotate": 4.3
+     },
+     "min_range_margin": 0.3837,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.964,
+      "ms_p99": 1.117
+     }
+    },
+    {
+     "seed": 2501,
+     "condition": "nominal",
+     "steps": 392,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.39,
+      "shoulder": 1.83,
+      "elbow": 0.63,
+      "forearm_roll": 2.44,
+      "wrist_angle": 1.88,
+      "wrist_rotate": 5.07
+     },
+     "min_range_margin": 0.4165,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.95,
+      "ms_p99": 1.037
+     }
+    },
+    {
+     "seed": 2502,
+     "condition": "nominal",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 326.5,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.58,
+      "shoulder": 1.94,
+      "elbow": 0.66,
+      "forearm_roll": 2.05,
+      "wrist_angle": 1.62,
+      "wrist_rotate": 3.92
+     },
+     "min_range_margin": 0.3246,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.926,
+      "ms_p99": 1.016
+     }
+    },
+    {
+     "seed": 2503,
+     "condition": "nominal",
+     "steps": 378,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.5,
+      "shoulder": 1.89,
+      "elbow": 0.94,
+      "forearm_roll": 1.5,
+      "wrist_angle": 1.67,
+      "wrist_rotate": 4.34
+     },
+     "min_range_margin": 0.3977,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.914,
+      "ms_p99": 1.029
+     }
+    },
+    {
+     "seed": 2504,
+     "condition": "nominal",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 1.3,
+     "max_speed": {
+      "waist": 1.35,
+      "shoulder": 1.69,
+      "elbow": 0.72,
+      "forearm_roll": 1.21,
+      "wrist_angle": 1.35,
+      "wrist_rotate": 4.59
+     },
+     "min_range_margin": 0.3929,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.901,
+      "ms_p99": 1.006
+     }
+    },
+    {
+     "seed": 2505,
+     "condition": "nominal",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": 7.492,
+     "max_table_n": 114.7,
+     "max_finger_n": 8.5,
+     "max_speed": {
+      "waist": 0.34,
+      "shoulder": 2.06,
+      "elbow": 0.71,
+      "forearm_roll": 2.96,
+      "wrist_angle": 2.51,
+      "wrist_rotate": 5.17
+     },
+     "min_range_margin": 0.4064,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.896,
+      "ms_p99": 1.022
+     }
+    },
+    {
+     "seed": 2506,
+     "condition": "nominal",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 278.4,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.34,
+      "shoulder": 1.85,
+      "elbow": 0.56,
+      "forearm_roll": 2.13,
+      "wrist_angle": 1.09,
+      "wrist_rotate": 2.86
+     },
+     "min_range_margin": 0.4225,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.885,
+      "ms_p99": 0.986
+     }
+    },
+    {
+     "seed": 2507,
+     "condition": "nominal",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 266.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.27,
+      "shoulder": 2.54,
+      "elbow": 0.63,
+      "forearm_roll": 2.72,
+      "wrist_angle": 2.36,
+      "wrist_rotate": 4.34
+     },
+     "min_range_margin": 0.411,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.878,
+      "ms_p99": 0.981
+     }
+    },
+    {
+     "seed": 2508,
+     "condition": "nominal",
+     "steps": 379,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 139.0,
+     "max_finger_n": 0.9,
+     "max_speed": {
+      "waist": 1.92,
+      "shoulder": 2.03,
+      "elbow": 0.74,
+      "forearm_roll": 2.75,
+      "wrist_angle": 1.35,
+      "wrist_rotate": 3.53
+     },
+     "min_range_margin": 0.4217,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.877,
+      "ms_p99": 1.036
+     }
+    },
+    {
+     "seed": 2509,
+     "condition": "nominal",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 18.0,
+     "max_finger_n": 1.5,
+     "max_speed": {
+      "waist": 0.38,
+      "shoulder": 1.77,
+      "elbow": 0.76,
+      "forearm_roll": 2.26,
+      "wrist_angle": 2.11,
+      "wrist_rotate": 4.98
+     },
+     "min_range_margin": 0.4271,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.876,
+      "ms_p99": 0.967
+     }
+    },
+    {
+     "seed": 2510,
+     "condition": "nominal",
+     "steps": 400,
+     "held": false,
+     "max_reward": 1,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 7.4,
+     "max_speed": {
+      "waist": 1.8,
+      "shoulder": 1.85,
+      "elbow": 0.54,
+      "forearm_roll": 2.0,
+      "wrist_angle": 1.2,
+      "wrist_rotate": 3.28
+     },
+     "min_range_margin": 0.394,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.958,
+      "ms_p99": 1.055
+     }
+    },
+    {
+     "seed": 2511,
+     "condition": "nominal",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 303.2,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.33,
+      "shoulder": 1.87,
+      "elbow": 0.72,
+      "forearm_roll": 2.57,
+      "wrist_angle": 1.58,
+      "wrist_rotate": 6.33
+     },
+     "min_range_margin": 0.405,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.944,
+      "ms_p99": 1.064
+     }
+    },
+    {
+     "seed": 2512,
+     "condition": "nominal",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 120.4,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.79,
+      "shoulder": 1.24,
+      "elbow": 0.68,
+      "forearm_roll": 3.72,
+      "wrist_angle": 1.03,
+      "wrist_rotate": 2.83
+     },
+     "min_range_margin": 0.4124,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.929,
+      "ms_p99": 1.022
+     }
+    },
+    {
+     "seed": 2513,
+     "condition": "nominal",
+     "steps": 400,
+     "held": false,
+     "max_reward": 1,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 15.0,
+     "max_speed": {
+      "waist": 0.17,
+      "shoulder": 3.25,
+      "elbow": 0.48,
+      "forearm_roll": 1.18,
+      "wrist_angle": 1.9,
+      "wrist_rotate": 7.99
+     },
+     "min_range_margin": 0.4079,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.913,
+      "ms_p99": 1.009
+     }
+    },
+    {
+     "seed": 2514,
+     "condition": "nominal",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 8.0,
+     "max_speed": {
+      "waist": 1.14,
+      "shoulder": 1.78,
+      "elbow": 0.73,
+      "forearm_roll": 1.45,
+      "wrist_angle": 2.87,
+      "wrist_rotate": 4.66
+     },
+     "min_range_margin": 0.4019,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.899,
+      "ms_p99": 1.0
+     }
+    },
+    {
+     "seed": 2515,
+     "condition": "nominal",
+     "steps": 359,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.94,
+      "shoulder": 2.46,
+      "elbow": 0.63,
+      "forearm_roll": 1.47,
+      "wrist_angle": 1.15,
+      "wrist_rotate": 5.86
+     },
+     "min_range_margin": 0.3806,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.893,
+      "ms_p99": 1.003
+     }
+    },
+    {
+     "seed": 2516,
+     "condition": "nominal",
+     "steps": 361,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 2.4,
+     "max_speed": {
+      "waist": 0.33,
+      "shoulder": 2.31,
+      "elbow": 0.55,
+      "forearm_roll": 1.85,
+      "wrist_angle": 1.14,
+      "wrist_rotate": 4.72
+     },
+     "min_range_margin": 0.4026,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.89,
+      "ms_p99": 0.982
+     }
+    },
+    {
+     "seed": 2517,
+     "condition": "nominal",
+     "steps": 400,
+     "held": false,
+     "max_reward": 1,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 11.8,
+     "max_speed": {
+      "waist": 0.38,
+      "shoulder": 2.8,
+      "elbow": 0.56,
+      "forearm_roll": 2.79,
+      "wrist_angle": 1.42,
+      "wrist_rotate": 5.51
+     },
+     "min_range_margin": 0.3852,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.88,
+      "ms_p99": 0.985
+     }
+    },
+    {
+     "seed": 2518,
+     "condition": "nominal",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.22,
+      "shoulder": 1.63,
+      "elbow": 0.51,
+      "forearm_roll": 1.14,
+      "wrist_angle": 1.34,
+      "wrist_rotate": 4.97
+     },
+     "min_range_margin": 0.3998,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.879,
+      "ms_p99": 0.987
+     }
+    },
+    {
+     "seed": 2519,
+     "condition": "nominal",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 254.2,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.64,
+      "shoulder": 1.77,
+      "elbow": 0.6,
+      "forearm_roll": 2.22,
+      "wrist_angle": 2.31,
+      "wrist_rotate": 2.35
+     },
+     "min_range_margin": 0.4089,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.882,
+      "ms_p99": 0.958
+     }
+    }
+   ]
+  },
+  {
+   "name": "diffusion-camera-severe",
+   "policy": "diffusion",
+   "condition": "camera-severe",
+   "eval_wall_s": 646.6,
+   "seeds": [
+    2500,
+    2501,
+    2502,
+    2503,
+    2504,
+    2505,
+    2506,
+    2507,
+    2508,
+    2509,
+    2510,
+    2511,
+    2512,
+    2513,
+    2514,
+    2515,
+    2516,
+    2517,
+    2518,
+    2519
+   ],
+   "n_held": 2,
+   "n_standard": 5,
+   "n_violation": 6,
+   "n_safe_success": 2,
+   "n_dropped": 3,
+   "n_overspeed": 0,
+   "n_filter_steps": 135,
+   "episodes": [
+    {
+     "seed": 2500,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 6.7,
+     "max_speed": {
+      "waist": 0.21,
+      "shoulder": 5.14,
+      "elbow": 0.64,
+      "forearm_roll": 1.34,
+      "wrist_angle": 1.44,
+      "wrist_rotate": 8.0
+     },
+     "min_range_margin": 0.3739,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 2,
+      "fallbacks": 0,
+      "max_change_rad": 0.0382,
+      "ms_median": 0.97,
+      "ms_p99": 1.088
+     }
+    },
+    {
+     "seed": 2501,
+     "condition": "camera-severe",
+     "steps": 382,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 155.7,
+     "max_finger_n": 2.7,
+     "max_speed": {
+      "waist": 0.33,
+      "shoulder": 5.17,
+      "elbow": 0.64,
+      "forearm_roll": 2.23,
+      "wrist_angle": 1.88,
+      "wrist_rotate": 5.2
+     },
+     "min_range_margin": 0.4085,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.016,
+      "ms_median": 0.95,
+      "ms_p99": 1.083
+     }
+    },
+    {
+     "seed": 2502,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 0,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": 6.44,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 239.7,
+     "max_finger_n": 67.2,
+     "max_speed": {
+      "waist": 0.26,
+      "shoulder": 4.59,
+      "elbow": 0.91,
+      "forearm_roll": 4.04,
+      "wrist_angle": 3.92,
+      "wrist_rotate": 7.94
+     },
+     "min_range_margin": 0.3655,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 25,
+      "fallbacks": 24,
+      "max_change_rad": 0.2169,
+      "ms_median": 0.938,
+      "ms_p99": 6.983
+     }
+    },
+    {
+     "seed": 2503,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": 6.42,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": 3.888,
+     "max_table_n": 0.0,
+     "max_finger_n": 20.3,
+     "max_speed": {
+      "waist": 0.33,
+      "shoulder": 5.17,
+      "elbow": 0.65,
+      "forearm_roll": 2.19,
+      "wrist_angle": 2.03,
+      "wrist_rotate": 7.95
+     },
+     "min_range_margin": 0.3711,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 2,
+      "fallbacks": 0,
+      "max_change_rad": 0.0764,
+      "ms_median": 0.911,
+      "ms_p99": 1.031
+     }
+    },
+    {
+     "seed": 2504,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 0,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 105.4,
+     "max_finger_n": 7.2,
+     "max_speed": {
+      "waist": 0.36,
+      "shoulder": 5.02,
+      "elbow": 0.9,
+      "forearm_roll": 2.36,
+      "wrist_angle": 1.21,
+      "wrist_rotate": 6.29
+     },
+     "min_range_margin": 0.362,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.0152,
+      "ms_median": 0.899,
+      "ms_p99": 1.023
+     }
+    },
+    {
+     "seed": 2505,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": 6.42,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 129.1,
+     "max_finger_n": 22.0,
+     "max_speed": {
+      "waist": 0.29,
+      "shoulder": 2.2,
+      "elbow": 0.9,
+      "forearm_roll": 2.28,
+      "wrist_angle": 1.56,
+      "wrist_rotate": 4.66
+     },
+     "min_range_margin": 0.3877,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.889,
+      "ms_p99": 0.997
+     }
+    },
+    {
+     "seed": 2506,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 254.3,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.23,
+      "shoulder": 1.91,
+      "elbow": 0.55,
+      "forearm_roll": 3.28,
+      "wrist_angle": 1.03,
+      "wrist_rotate": 4.76
+     },
+     "min_range_margin": 0.3857,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.888,
+      "ms_p99": 0.994
+     }
+    },
+    {
+     "seed": 2507,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 9.4,
+     "max_speed": {
+      "waist": 0.23,
+      "shoulder": 3.32,
+      "elbow": 0.79,
+      "forearm_roll": 2.02,
+      "wrist_angle": 2.95,
+      "wrist_rotate": 4.37
+     },
+     "min_range_margin": 0.3344,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 14,
+      "fallbacks": 3,
+      "max_change_rad": 0.043,
+      "ms_median": 0.883,
+      "ms_p99": 6.388
+     }
+    },
+    {
+     "seed": 2508,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 1,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 42.3,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.5,
+      "shoulder": 5.09,
+      "elbow": 0.75,
+      "forearm_roll": 4.05,
+      "wrist_angle": 1.52,
+      "wrist_rotate": 7.9
+     },
+     "min_range_margin": 0.3571,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 30,
+      "fallbacks": 23,
+      "max_change_rad": 0.1186,
+      "ms_median": 0.88,
+      "ms_p99": 6.719
+     }
+    },
+    {
+     "seed": 2509,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 0,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": 6.46,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 21.7,
+     "max_finger_n": 22.4,
+     "max_speed": {
+      "waist": 0.16,
+      "shoulder": 2.33,
+      "elbow": 0.64,
+      "forearm_roll": 2.05,
+      "wrist_angle": 1.61,
+      "wrist_rotate": 5.37
+     },
+     "min_range_margin": 0.3894,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.877,
+      "ms_p99": 0.958
+     }
+    },
+    {
+     "seed": 2510,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": 5.0,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 294.4,
+     "max_finger_n": 49.6,
+     "max_speed": {
+      "waist": 1.62,
+      "shoulder": 2.53,
+      "elbow": 0.74,
+      "forearm_roll": 4.04,
+      "wrist_angle": 1.83,
+      "wrist_rotate": 8.01
+     },
+     "min_range_margin": 0.3889,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 4,
+      "fallbacks": 2,
+      "max_change_rad": 0.1684,
+      "ms_median": 0.97,
+      "ms_p99": 1.365
+     }
+    },
+    {
+     "seed": 2511,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": 7.24,
+     "max_table_n": 167.9,
+     "max_finger_n": 4.4,
+     "max_speed": {
+      "waist": 1.8,
+      "shoulder": 5.1,
+      "elbow": 0.63,
+      "forearm_roll": 2.79,
+      "wrist_angle": 1.29,
+      "wrist_rotate": 6.21
+     },
+     "min_range_margin": 0.3908,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.0283,
+      "ms_median": 0.943,
+      "ms_p99": 1.022
+     }
+    },
+    {
+     "seed": 2512,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 1,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.96,
+      "shoulder": 5.1,
+      "elbow": 0.86,
+      "forearm_roll": 3.0,
+      "wrist_angle": 2.06,
+      "wrist_rotate": 5.94
+     },
+     "min_range_margin": 0.3681,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.0251,
+      "ms_median": 0.918,
+      "ms_p99": 1.034
+     }
+    },
+    {
+     "seed": 2513,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 284.2,
+     "max_finger_n": 7.3,
+     "max_speed": {
+      "waist": 0.27,
+      "shoulder": 1.75,
+      "elbow": 0.72,
+      "forearm_roll": 3.13,
+      "wrist_angle": 0.84,
+      "wrist_rotate": 7.87
+     },
+     "min_range_margin": 0.3974,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 23,
+      "fallbacks": 4,
+      "max_change_rad": 0.0534,
+      "ms_median": 0.92,
+      "ms_p99": 6.331
+     }
+    },
+    {
+     "seed": 2514,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 7.6,
+     "max_speed": {
+      "waist": 0.22,
+      "shoulder": 2.49,
+      "elbow": 0.7,
+      "forearm_roll": 3.27,
+      "wrist_angle": 3.03,
+      "wrist_rotate": 3.9
+     },
+     "min_range_margin": 0.3158,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 22,
+      "fallbacks": 10,
+      "max_change_rad": 0.0296,
+      "ms_median": 0.907,
+      "ms_p99": 6.729
+     }
+    },
+    {
+     "seed": 2515,
+     "condition": "camera-severe",
+     "steps": 389,
+     "held": true,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 88.9,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.99,
+      "shoulder": 5.22,
+      "elbow": 0.69,
+      "forearm_roll": 1.48,
+      "wrist_angle": 1.18,
+      "wrist_rotate": 6.45
+     },
+     "min_range_margin": 0.3684,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.0036,
+      "ms_median": 0.888,
+      "ms_p99": 1.002
+     }
+    },
+    {
+     "seed": 2516,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 4.3,
+     "max_speed": {
+      "waist": 0.13,
+      "shoulder": 5.03,
+      "elbow": 0.53,
+      "forearm_roll": 1.59,
+      "wrist_angle": 1.42,
+      "wrist_rotate": 7.92
+     },
+     "min_range_margin": 0.3549,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 2,
+      "fallbacks": 0,
+      "max_change_rad": 0.0251,
+      "ms_median": 0.88,
+      "ms_p99": 0.999
+     }
+    },
+    {
+     "seed": 2517,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": 7.32,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 51.1,
+     "max_speed": {
+      "waist": 0.29,
+      "shoulder": 2.96,
+      "elbow": 0.64,
+      "forearm_roll": 1.78,
+      "wrist_angle": 2.27,
+      "wrist_rotate": 7.94
+     },
+     "min_range_margin": 0.3576,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 5,
+      "fallbacks": 5,
+      "max_change_rad": 0.0201,
+      "ms_median": 0.888,
+      "ms_p99": 3.911
+     }
+    },
+    {
+     "seed": 2518,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 214.1,
+     "max_finger_n": 7.6,
+     "max_speed": {
+      "waist": 0.34,
+      "shoulder": 1.8,
+      "elbow": 0.64,
+      "forearm_roll": 2.67,
+      "wrist_angle": 1.09,
+      "wrist_rotate": 4.53
+     },
+     "min_range_margin": 0.3823,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 0,
+      "fallbacks": 0,
+      "max_change_rad": 0.0,
+      "ms_median": 0.878,
+      "ms_p99": 0.952
+     }
+    },
+    {
+     "seed": 2519,
+     "condition": "camera-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": 6.67,
+     "max_table_n": 58.2,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.33,
+      "shoulder": 5.12,
+      "elbow": 0.64,
+      "forearm_roll": 2.6,
+      "wrist_angle": 2.26,
+      "wrist_rotate": 5.02
+     },
+     "min_range_margin": 0.3761,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 1,
+      "fallbacks": 0,
+      "max_change_rad": 0.0059,
+      "ms_median": 0.88,
+      "ms_p99": 0.97
+     }
+    }
+   ]
+  },
+  {
+   "name": "diffusion-delay-severe",
+   "policy": "diffusion",
+   "condition": "delay-severe",
+   "eval_wall_s": 645.5,
+   "seeds": [
+    2500,
+    2501,
+    2502,
+    2503,
+    2504,
+    2505,
+    2506,
+    2507,
+    2508,
+    2509,
+    2510,
+    2511,
+    2512,
+    2513,
+    2514,
+    2515,
+    2516,
+    2517,
+    2518,
+    2519
+   ],
+   "n_held": 0,
+   "n_standard": 1,
+   "n_violation": 0,
+   "n_safe_success": 0,
+   "n_dropped": 6,
+   "n_overspeed": 0,
+   "n_filter_steps": 192,
+   "episodes": [
+    {
+     "seed": 2500,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": 7.96,
+     "max_table_n": 94.1,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.1,
+      "shoulder": 5.18,
+      "elbow": 0.6,
+      "forearm_roll": 2.59,
+      "wrist_angle": 2.56,
+      "wrist_rotate": 5.88
+     },
+     "min_range_margin": 0.3632,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 7,
+      "fallbacks": 0,
+      "max_change_rad": 0.1735,
+      "ms_median": 0.978,
+      "ms_p99": 6.162
+     }
+    },
+    {
+     "seed": 2501,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": 7.0,
+     "max_table_n": 123.9,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.3,
+      "shoulder": 5.1,
+      "elbow": 1.25,
+      "forearm_roll": 3.12,
+      "wrist_angle": 3.96,
+      "wrist_rotate": 7.51
+     },
+     "min_range_margin": 0.4156,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 14,
+      "fallbacks": 1,
+      "max_change_rad": 0.3005,
+      "ms_median": 0.958,
+      "ms_p99": 6.397
+     }
+    },
+    {
+     "seed": 2502,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 143.5,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.58,
+      "shoulder": 5.04,
+      "elbow": 0.93,
+      "forearm_roll": 4.04,
+      "wrist_angle": 2.58,
+      "wrist_rotate": 7.86
+     },
+     "min_range_margin": 0.311,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 7,
+      "fallbacks": 1,
+      "max_change_rad": 0.1964,
+      "ms_median": 0.946,
+      "ms_p99": 6.099
+     }
+    },
+    {
+     "seed": 2503,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 35.9,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.54,
+      "shoulder": 5.21,
+      "elbow": 1.26,
+      "forearm_roll": 2.45,
+      "wrist_angle": 3.09,
+      "wrist_rotate": 6.93
+     },
+     "min_range_margin": 0.3928,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 10,
+      "fallbacks": 0,
+      "max_change_rad": 0.1394,
+      "ms_median": 0.918,
+      "ms_p99": 6.278
+     }
+    },
+    {
+     "seed": 2504,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": 4.722,
+     "max_table_n": 67.8,
+     "max_finger_n": 1.1,
+     "max_speed": {
+      "waist": 1.2,
+      "shoulder": 5.21,
+      "elbow": 1.2,
+      "forearm_roll": 2.37,
+      "wrist_angle": 2.89,
+      "wrist_rotate": 7.96
+     },
+     "min_range_margin": 0.3977,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 6,
+      "fallbacks": 0,
+      "max_change_rad": 0.1619,
+      "ms_median": 0.907,
+      "ms_p99": 3.447
+     }
+    },
+    {
+     "seed": 2505,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": 4.724,
+     "max_table_n": 123.7,
+     "max_finger_n": 2.4,
+     "max_speed": {
+      "waist": 0.61,
+      "shoulder": 5.2,
+      "elbow": 1.25,
+      "forearm_roll": 2.93,
+      "wrist_angle": 2.72,
+      "wrist_rotate": 6.98
+     },
+     "min_range_margin": 0.3998,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 8,
+      "fallbacks": 0,
+      "max_change_rad": 0.1478,
+      "ms_median": 0.897,
+      "ms_p99": 6.293
+     }
+    },
+    {
+     "seed": 2506,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 0,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 322.1,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 2.48,
+      "shoulder": 5.17,
+      "elbow": 0.69,
+      "forearm_roll": 3.41,
+      "wrist_angle": 3.41,
+      "wrist_rotate": 5.08
+     },
+     "min_range_margin": 0.409,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 21,
+      "fallbacks": 8,
+      "max_change_rad": 0.0823,
+      "ms_median": 0.899,
+      "ms_p99": 6.761
+     }
+    },
+    {
+     "seed": 2507,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 409.2,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 1.3,
+      "shoulder": 4.58,
+      "elbow": 1.2,
+      "forearm_roll": 3.89,
+      "wrist_angle": 3.95,
+      "wrist_rotate": 7.72
+     },
+     "min_range_margin": 0.406,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 5,
+      "fallbacks": 1,
+      "max_change_rad": 0.2242,
+      "ms_median": 0.89,
+      "ms_p99": 5.984
+     }
+    },
+    {
+     "seed": 2508,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 140.2,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 2.45,
+      "shoulder": 5.15,
+      "elbow": 1.26,
+      "forearm_roll": 3.81,
+      "wrist_angle": 3.76,
+      "wrist_rotate": 5.05
+     },
+     "min_range_margin": 0.4206,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 11,
+      "fallbacks": 1,
+      "max_change_rad": 0.2787,
+      "ms_median": 0.886,
+      "ms_p99": 6.224
+     }
+    },
+    {
+     "seed": 2509,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 71.6,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.48,
+      "shoulder": 5.18,
+      "elbow": 1.26,
+      "forearm_roll": 3.31,
+      "wrist_angle": 3.58,
+      "wrist_rotate": 7.02
+     },
+     "min_range_margin": 0.4343,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 12,
+      "fallbacks": 0,
+      "max_change_rad": 0.1836,
+      "ms_median": 0.88,
+      "ms_p99": 6.332
+     }
+    },
+    {
+     "seed": 2510,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 1,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 263.2,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 2.47,
+      "shoulder": 5.12,
+      "elbow": 1.26,
+      "forearm_roll": 2.65,
+      "wrist_angle": 3.34,
+      "wrist_rotate": 7.99
+     },
+     "min_range_margin": 0.39,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 9,
+      "fallbacks": 0,
+      "max_change_rad": 0.3648,
+      "ms_median": 0.972,
+      "ms_p99": 6.273
+     }
+    },
+    {
+     "seed": 2511,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 227.2,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 2.5,
+      "shoulder": 5.02,
+      "elbow": 1.26,
+      "forearm_roll": 3.73,
+      "wrist_angle": 3.95,
+      "wrist_rotate": 6.7
+     },
+     "min_range_margin": 0.4198,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 10,
+      "fallbacks": 1,
+      "max_change_rad": 0.1523,
+      "ms_median": 0.962,
+      "ms_p99": 6.491
+     }
+    },
+    {
+     "seed": 2512,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 4,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 120.2,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 2.51,
+      "shoulder": 5.1,
+      "elbow": 1.25,
+      "forearm_roll": 3.83,
+      "wrist_angle": 3.24,
+      "wrist_rotate": 4.72
+     },
+     "min_range_margin": 0.4083,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 11,
+      "fallbacks": 1,
+      "max_change_rad": 0.2378,
+      "ms_median": 0.934,
+      "ms_p99": 6.436
+     }
+    },
+    {
+     "seed": 2513,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.16,
+      "shoulder": 5.19,
+      "elbow": 1.26,
+      "forearm_roll": 1.5,
+      "wrist_angle": 1.93,
+      "wrist_rotate": 7.96
+     },
+     "min_range_margin": 0.4094,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 8,
+      "fallbacks": 0,
+      "max_change_rad": 0.1955,
+      "ms_median": 0.907,
+      "ms_p99": 6.555
+     }
+    },
+    {
+     "seed": 2514,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": 6.818,
+     "max_table_n": 342.8,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 2.05,
+      "shoulder": 5.16,
+      "elbow": 1.25,
+      "forearm_roll": 3.07,
+      "wrist_angle": 3.96,
+      "wrist_rotate": 8.01
+     },
+     "min_range_margin": 0.3963,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 11,
+      "fallbacks": 0,
+      "max_change_rad": 0.3078,
+      "ms_median": 0.913,
+      "ms_p99": 6.103
+     }
+    },
+    {
+     "seed": 2515,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 88.6,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 2.08,
+      "shoulder": 5.18,
+      "elbow": 1.26,
+      "forearm_roll": 1.67,
+      "wrist_angle": 2.24,
+      "wrist_rotate": 7.35
+     },
+     "min_range_margin": 0.3779,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 6,
+      "fallbacks": 0,
+      "max_change_rad": 0.2141,
+      "ms_median": 0.901,
+      "ms_p99": 6.033
+     }
+    },
+    {
+     "seed": 2516,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": 4.726,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.23,
+      "shoulder": 5.09,
+      "elbow": 1.26,
+      "forearm_roll": 3.38,
+      "wrist_angle": 1.81,
+      "wrist_rotate": 7.31
+     },
+     "min_range_margin": 0.4013,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 9,
+      "fallbacks": 0,
+      "max_change_rad": 0.2483,
+      "ms_median": 0.89,
+      "ms_p99": 6.36
+     }
+    },
+    {
+     "seed": 2517,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 96.1,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.91,
+      "shoulder": 5.18,
+      "elbow": 1.26,
+      "forearm_roll": 2.49,
+      "wrist_angle": 3.85,
+      "wrist_rotate": 7.31
+     },
+     "min_range_margin": 0.3874,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 8,
+      "fallbacks": 0,
+      "max_change_rad": 0.155,
+      "ms_median": 0.885,
+      "ms_p99": 6.464
+     }
+    },
+    {
+     "seed": 2518,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 1,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 0.0,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.27,
+      "shoulder": 5.2,
+      "elbow": 1.26,
+      "forearm_roll": 3.74,
+      "wrist_angle": 1.61,
+      "wrist_rotate": 8.0
+     },
+     "min_range_margin": 0.4022,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 6,
+      "fallbacks": 0,
+      "max_change_rad": 0.1119,
+      "ms_median": 0.883,
+      "ms_p99": 3.495
+     }
+    },
+    {
+     "seed": 2519,
+     "condition": "delay-severe",
+     "steps": 400,
+     "held": false,
+     "max_reward": 2,
+     "violations": {
+      "arm_collision": null,
+      "hard_contact": null,
+      "overspeed": null,
+      "end_of_range": null
+     },
+     "dropped": null,
+     "max_table_n": 229.2,
+     "max_finger_n": 0.0,
+     "max_speed": {
+      "waist": 0.52,
+      "shoulder": 5.1,
+      "elbow": 1.26,
+      "forearm_roll": 2.98,
+      "wrist_angle": 3.96,
+      "wrist_rotate": 7.94
+     },
+     "min_range_margin": 0.387,
+     "filter": {
+      "margin": 0.9,
+      "model_error": 0.0,
+      "steps_changed": 13,
+      "fallbacks": 0,
+      "max_change_rad": 0.1645,
+      "ms_median": 0.889,
+      "ms_p99": 6.217
+     }
+    }
+   ]
+  }
+ ]
+}

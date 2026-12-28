@@ -49,10 +49,23 @@ protected *ARGS:
 pilot-rehearse *ARGS:
     python3 scripts/colab/launch_shift.py --rehearse --poll-s 20 {{ARGS}}
 
-# test the shifts and violation checks in the real simulator (small download, CPU, no Colab)
+# rehearse the arm filter with ACT and 4 episodes on a Colab CPU machine (about 0.05 units)
+filter-rehearse *ARGS:
+    python3 scripts/colab/launch_shift.py --rehearse --margin 0.9 --poll-s 20 {{ARGS}}
+
+# tuning run of the arm filter: both policies, 3 conditions, 120 episodes on seeds 2500-2519 (about 3 units, L4)
+filter-tune MARGIN *ARGS:
+    systemd-inhibit --what=sleep:idle --mode=block --who=policybrake --why="M3 filter tuning" \
+        python3 scripts/colab/launch_shift.py --tune --margin {{MARGIN}} {{ARGS}}
+
+# test the shifts, violation checks and arm filter in the real simulator (small download, CPU, no Colab)
 test-sim *ARGS:
     env -u PYTHONPATH MUJOCO_GL=egl uv run --no-project --python 3.12 --with gym-aloha==0.1.5 \
-        --with mujoco==3.8.1 --with dm-control==1.0.41 --with pytest pytest -q tests/test_shift_sim.py {{ARGS}}
+        --with mujoco==3.8.1 --with dm-control==1.0.41 --with pytest pytest -q tests/test_shift_sim.py tests/test_arm_filter.py {{ARGS}}
+
+# test the arm filter on the human demonstrations (CPU, about 1 minute, no Colab); DATASET_DIR holds the parquet files
+filter-check DATASET_DIR:
+    env -u PYTHONPATH MUJOCO_GL=egl OPENBLAS_NUM_THREADS=1 uv run scripts/filter_check.py {{DATASET_DIR}}
 
 # kit:start justfile
 # install hooks and project deps

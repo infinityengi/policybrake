@@ -179,4 +179,4 @@ Paired with the same policy's nominal episodes (exact McNemar test on the same 5
 - Severe delay gives violations in 44 (ACT) and 50 (diffusion) of 50 episodes.
 - Cost: 7.82 VM hours on one L4, 21.2 units (134.67 to 113.5). That leaves 23.5 units above the reserve.
 - Three more versions of the same 900 episodes in M3 would need about 64 units at this cost (estimate, before the alarm and
-  the filter add time). They do not fit on Colab: use CLAIX CPU nodes, more units, or fewer conditions, decided before M3 runs.
+  the filter add time; 20.5 units are free after the filter's tuning run). They do not fit on Colab: use CLAIX CPU nodes, more units, or fewer conditions, decided before M3 runs.

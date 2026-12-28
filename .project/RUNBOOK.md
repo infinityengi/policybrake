@@ -46,6 +46,9 @@ Machine-wide procedures: ~/workspace-kit/runbooks/ (link, don't copy).
 - Measured 26 Dec: 3.6 units, 1.0 VM hours, including a VM lost to a network outage before its first evaluation. Limit: 1.6 h of VM time plus 15 min, about 5 units.
 - Each of the 10 evaluations is fetched when it finishes; the same command again does only the missing ones.
 - Python runs a virtual environment's `.pth` files twice at startup: whatever they call must be safe to run twice.
+- Never start Python without `MUJOCO_GL=egl` in an environment that holds the `policybrake_held.pth` patch: `glfw` starts a second Python
+  to check itself, which loads the patch and starts another, without end. On 27 Dec this filled the laptop's memory and closed the app twice.
+  Run local simulator tests in a clean `uv run --no-project` environment under `systemd-run --user -p MemoryMax=1500M`.
 - Output: `results/m2-pilot.json` with a record per episode and the verdict of the two pilot rules; logs in `.local/pilot/seed0/`.
 
 ## M2 protected runs (`just protected`)
@@ -53,6 +56,17 @@ Machine-wide procedures: ~/workspace-kit/runbooks/ (link, don't copy).
 - Limit: 9.5 h of VM time plus 15 min, about 27 units, all VMs together. It also stops at a balance of 90.
 - After a stop, the same command does only the missing batches. Do not delete `.local/protected/seed0/`: it holds the finished ones.
 - Output: `results/m2-protected.json`. Never rerun a finished batch because of its result.
+
+## Arm filter, M3 (`just filter-check`, `just filter-rehearse`, `just filter-tune`)
+- Design and rules: `docs/M3-FILTER.md`. Code: `scripts/colab/arm_filter.py`; test it with `just test-sim` after any change.
+- `just filter-check DATASET_DIR`: 50 demonstrations with artificial jumps, on the laptop, about 1 minute. It must say `ready: yes`.
+  Run it and `just test-sim` under `systemd-run --user --wait --pipe -p MemoryMax=1800M`.
+- `just filter-rehearse`: Colab CPU, ACT, seeds 1000-1001, about 0.05 units (estimate). Do this before the first tuning run.
+- `just filter-tune 0.9`: 120 episodes on seeds 2500-2519, 3.0 units measured, limit 1.6 h plus 15 min, about 5 units.
+  Result `results/m3-tune-m90.json`; `keep` in its verdict is the rule of the design. It was true on 27 Dec 2026, so 80% is not run.
+- `just filter-tune 0.9 --model-error 0.2`: the same with a wrong arm model, for the sensitivity check.
+- Each setting has its own folder in `.local/`; the same command again does only the missing batches. Each run needs Om's OK.
+- The job stops if the filter was asked for and an episode has no record of it.
 
 ## Demo videos (`just act-demo SEED`)
 - Uploads `.local/act/seedN/policy` to a Colab CPU machine in 8 MB parts, runs 4 episodes on seeds 1000-1003

@@ -3,6 +3,9 @@
 Newest first.
 
 ## 2026-12-27
+- results: filter tuning, 0 of 120 episodes with an overspeed (`results/m3-tune-m90.json`); margin fixed at 90% in the spec
+- feat: arm filter for M3 (one-step prediction of joint speed), `just filter-check` on the demonstrations, tuning runs with `just filter-tune`
+- docs: the spec's CBF-QP is replaced by one-step prediction before any M3 run; design in `docs/M3-FILTER.md`
 - results: M2 done, 900 protected episodes of the unprotected policies (`results/m2-protected.json`), table in the plan and README
 - fix: the diffusion and ACT intervals in the plan's comparison were Wilson intervals from LeRobot labelled as exact; now exact
 - feat: `just protected` runs the 900 protected M2 episodes in resumable batches of 10; only the pilot's policies are accepted

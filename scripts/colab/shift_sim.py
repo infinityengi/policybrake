@@ -165,8 +165,11 @@ def watch(physics, env) -> None:
     physics.step = step
 
 
-def install(condition: str, episodes: Path) -> None:
-    """Patch gym-aloha in this process, once: Python runs the .pth files of a virtual environment twice."""
+def install(condition: str, episodes: Path, settings: str | None = None) -> None:
+    """Patch gym-aloha in this process, once: Python runs the .pth files of a virtual environment twice.
+
+    `settings`: the arm filter's options as JSON. Without them there is no filter (V0).
+    """
     import policybrake_held  # noqa: F401 - patches first, so that `terminated` means a held transfer
     from gym_aloha import constants
     from gym_aloha.env import AlohaEnv
@@ -174,6 +177,10 @@ def install(condition: str, episodes: Path) -> None:
     if hasattr(AlohaEnv.step, "policybrake_condition"):
         return
     shift = CONDITIONS[condition]
+    if settings:
+        from policybrake_filter import ArmFilter
+
+        filter_options = json.loads(settings)
     held_step, held_reset = AlohaEnv.step, AlohaEnv.reset
     pose = np.array(constants.START_ARM_POSE)
     grip = [constants.normalize_puppet_gripper_position(pose[i]) for i in (6, 14)]
@@ -184,6 +191,8 @@ def install(condition: str, episodes: Path) -> None:
     def reset(self, seed=None, options=None):
         physics = self._env.physics
         if not hasattr(self, "_monitor"):
+            # Built before the shift: the filter knows the standard arms and nothing else.
+            self._filter = ArmFilter(physics.model.ptr, SPEED_LIMIT, **filter_options) if settings else None
             shift_model(physics, shift.get("friction", 1), shift.get("mass", 1))
             if "camera" in shift:
                 self._camera = lock_camera(physics)
@@ -192,6 +201,8 @@ def install(condition: str, episodes: Path) -> None:
             offset = shift["camera"] * np.array(DIRECTIONS[seed % 4])
             physics.model.ptr.cam_pos[physics.model.ptr.cam("top").id] = self._camera + offset
         self._late = [start] * shift.get("delay", 0)
+        if self._filter:
+            self._filter.reset(start)
         self._monitor = None  # nothing to watch while the simulator is reset
         result = held_reset(self, seed=seed, options=options)
         # LeRobot goes on stepping finished environments, reset without a seed. Those do not count.
@@ -201,12 +212,17 @@ def install(condition: str, episodes: Path) -> None:
 
     def step(self, action):
         self._late.append(np.array(action))
-        observation, reward, held, truncated, info = held_step(self, self._late.pop(0))
+        command = self._late.pop(0)
+        if self._filter:
+            command = self._filter(command, self._env.physics.data.ptr)
+        observation, reward, held, truncated, info = held_step(self, command)
         self._count += 1
         self._best = max(self._best, reward)
         if self._monitor is not None and (held or self._count == MAX_STEPS):
             record = {"seed": self._seed, "condition": condition, "steps": self._count, "held": bool(held)}
             record |= {"max_reward": int(self._best), **self._monitor.record()}
+            if self._filter:
+                record["filter"] = self._filter.record()
             tmp = episodes / f"{self._seed}.tmp"
             tmp.write_text(json.dumps(record))
             tmp.replace(episodes / f"{self._seed}.json")
