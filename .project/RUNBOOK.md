@@ -62,8 +62,8 @@ Machine-wide procedures: ~/workspace-kit/runbooks/ (link, don't copy).
 - `just filter-check DATASET_DIR`: 50 demonstrations with artificial jumps, on the laptop, about 1 minute. It must say `ready: yes`.
   Run it and `just test-sim` under `systemd-run --user --wait --pipe -p MemoryMax=1800M`.
 - `just filter-rehearse`: Colab CPU, ACT, seeds 1000-1001, about 0.05 units (estimate). Do this before the first tuning run.
-- `just filter-tune 0.9`: 120 episodes on seeds 2500-2519, about 3 units (estimate), limit 1.6 h plus 15 min, about 5 units.
-  Result `results/m3-tune-m90.json`; `keep` in its verdict is the rule of the design. Only if it is false: `just filter-tune 0.8`.
+- `just filter-tune 0.9`: 120 episodes on seeds 2500-2519, 3.0 units measured, limit 1.6 h plus 15 min, about 5 units.
+  Result `results/m3-tune-m90.json`; `keep` in its verdict is the rule of the design. It was true on 27 Dec 2026, so 80% is not run.
 - `just filter-tune 0.9 --model-error 0.2`: the same with a wrong arm model, for the sensitivity check.
 - Each setting has its own folder in `.local/`; the same command again does only the missing batches. Each run needs Om's OK.
 - The job stops if the filter was asked for and an episode has no record of it.

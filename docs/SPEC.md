@@ -31,8 +31,8 @@ Cube friction, cube mass, camera pose, and action delay. Levels are fixed before
 - Changed on 27 Dec 2026, approved by Om, before any M3 run: this was a CBF-QP that also covered workspace limits. On the human
   demonstrations a simple CBF-QP did not hold the speed limits. Collision avoidance is left out of the first version, because no arm
   collision occurred in M2; all violations are still counted. A filter built on `safefilter` stays a later option.
-- Filter margin: 90%, tuned on simulator seeds 2500-2519 only (used for nothing else) by the rule in `docs/M3-FILTER.md`, then fixed
-  here before any protected run with a filter. Alarm calibration uses seeds 2000-2499.
+- Filter margin: 90%, fixed on 27 Dec 2026 before any protected run with a filter. Tuned on simulator seeds 2500-2519 only (used for
+  nothing else) by the rule in `docs/M3-FILTER.md`: 0 of 120 episodes had an overspeed, at most 6 were allowed. Alarm calibration uses seeds 2000-2499.
 
 ## M1 baseline protocol (fixed on 21 Dec 2026, before any baseline result)
 - ACT with LeRobot 0.7.1 defaults, batch 8, 100,000 steps, training seeds 0, 1 and 2.

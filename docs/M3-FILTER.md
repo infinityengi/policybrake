@@ -1,6 +1,6 @@
 # M3 safety filter (V2): design
 
-Status: approved by Om on 27 Dec 2026; the braking step (4) was corrected the same day, with Om's OK. The filter is built, not yet run with a policy. `docs/SPEC.md` is updated.
+Status: approved by Om on 27 Dec 2026; the braking step (4) was corrected the same day, with Om's OK. The margin is fixed at 90% after the tuning run (same day). No protected run with the filter yet.
 
 ## Purpose
 V2 puts a filter between the policy and the arms. It changes a command only when that command would break a limit,
@@ -87,6 +87,25 @@ V2 is also run on the tuning seeds with the 20% sluggish model (120 more episode
 - Rule, fixed now: keep 90% if at most 6 of the 120 episodes (5%) have an overspeed. Otherwise test 80% once, and use whichever has
   fewer. Success rates are reported but do not decide. The margin is then fixed in SPEC, before any protected V2 run.
 
+### Tuning result (27 Dec 2026)
+`results/m3-tune-m90.json`: 120 episodes, 1.13 VM hours, 3.0 units. **0 of 120 have an overspeed (95% interval 0-3.0%), so 90% stays**
+and 80% is not tested. Per cell, 20 episodes on seeds 2500-2519:
+
+| Policy | Condition | Held | Violation | Overspeed | Hard contact | Steps changed | Fallbacks |
+|---|---|---|---|---|---|---|---|
+| ACT | nominal | 14 | 2 | 0 | 2 | 1.1% | 30 |
+| ACT | camera, severe | 8 | 0 | 0 | 0 | 0.7% | 16 |
+| ACT | delay, severe | 5 | 1 | 0 | 1 | 1.4% | 9 |
+| Diffusion | nominal | 6 | 0 | 0 | 0 | 0.0% | 0 |
+| Diffusion | camera, severe | 2 | 6 | 0 | 6 | 1.7% | 71 |
+| Diffusion | delay, severe | 0 | 0 | 0 | 0 | 2.4% | 14 |
+
+- These are tuning data, not the result of V2. There are no unfiltered episodes on these seeds, so they do not show what the filter
+  changes in success or contacts.
+- All 9 violations are hard finger contacts, which the filter does not address. Watch diffusion with the severe camera shift in the
+  protected runs: 6 of 20 here, 8 of 50 without a filter in M2, on other seeds.
+- The filter took at most 1.0 ms (median) and 7.1 ms (99th percentile) per step in any episode, of the 20 ms available.
+
 ## Build and tests
 - `scripts/colab/arm_filter.py`: the filter, with no knowledge of LeRobot. `shift_sim.py` calls it when a version with a filter is chosen.
 - `scripts/filter_check.py`: the demonstration tests above as a tracked script, so that the table can be reproduced.
@@ -106,7 +125,8 @@ A result where violations fall but held transfers fall too is reported as such. 
 
 ## Cost
 Protected V2 runs: 900 episodes, about 21 units (estimate from M2). With 113.5 units and a reserve of 90, only 23.5 are free. Tuning
-(3 units, or 6 if 80% is tested too), the sensitivity check (3) and V2 (21) need 27 to 30, so they do not all fit. Where M3 runs is decided after the tuning run. This design needs no Colab until then.
+(3 units, or 6 if 80% is tested too), the sensitivity check (3) and V2 (21) need 27 to 30, so they do not all fit. Where M3 runs is decided after the tuning run.
+After it, 20.5 units are free (balance 110.48): not enough for V2 on all cells, with or without the sensitivity check.
 
 ## Decisions (approved by Om, 27 Dec 2026)
 1. One-step prediction (approach 3) replaces the CBF-QP in SPEC.

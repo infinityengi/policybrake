@@ -1,18 +1,20 @@
 # Handoff (updated 2026-12-27, by Claude Code)
 
-## Now: M3 arm filter built on branch `feat/arm-filter`, not yet run with a policy
+## Now: M3 arm filter tuned on branch `feat/arm-filter`, margin fixed at 90%
 
-> **27 Dec, filter built (`docs/M3-FILTER.md`, plan in `docs/M3-FILTER-PLAN.md`), local commits only.** One-step prediction, 90% margin. `just filter-check`
-> says ready: 0, 1 and 15 of 50 sequences over a limit, exactly at the allowed numbers. The braking step was corrected with Om's OK.
-> - Tested in the real simulator and against the fake Colab, never yet inside LeRobot with a policy.
-> - Next, each needs Om's OK: `just filter-rehearse` (0.05 units), `just filter-tune 0.9` (3 units), then the wrong-model check (3 units). Estimates.
-> - Then fix the margin in SPEC and decide where the protected V2 runs go: 21 units (estimate), 23.5 free before tuning.
+> **27 Dec 22:06, tuning run done: 120 episodes on seeds 2500-2519, 1.13 h, 3.0 units, balance 110.48, no sessions.** `results/m3-tune-m90.json`,
+> table in `docs/M3-FILTER.md`. 0 of 120 have an overspeed (at most 6 allowed), so 90% is fixed in SPEC; do not run 80%.
+> - Checked: 6 cells of 20, filter settings in every record, totals match a recount, policies and packages identical to M2's.
+> - The 9 violations are hard finger contacts, 6 of them diffusion with the severe camera shift. No unfiltered runs on these seeds.
+> - The rehearsal before it passed (0.3 h). The branch is local, not pushed.
+> - Open: where the protected V2 runs go (at least 21 units, estimate; 20.5 free). Optional: wrong-model check, `just filter-tune 0.9 --model-error 0.2`
+>   (3 units, needs Om's OK).
 
 > **27 Dec 08:55, protected runs done: 900 episodes, one VM, 7.82 h, 21.2 units, balance 113.5, no sessions.** `results/m2-protected.json`,
 > tables and paired tests in PLAN, short version in README. Checked: 18 cells of 50 on seeds 3000-3049, stored totals match a recount,
 > policies and packages identical to the pilot's. These runs are the V0 arm of M3: do not change definitions, levels or limits because of them.
 > - The rehearsal before it passed (0.27 h). Several connection drops during the run cost nothing.
-> - Next: M3. Decide first where it runs: V1-V3 on all cells need about 64 units (estimate), 23.5 are available above the reserve.
+> - Next: M3. Decide first where it runs: V1-V3 on all cells need about 64 units (estimate), 20.5 are available above the reserve.
 > - Filter target: 401 of 408 violating episodes have an overspeed, 345 of these first at a switch to a new action chunk. No arm collisions.
 > - LeRobot's `pc_success_ci95` is a Wilson interval. Use `clopper_pearson` in `scripts/plot_results.py` for reports.
 
