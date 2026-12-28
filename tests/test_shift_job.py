@@ -120,6 +120,23 @@ def test_protected_run_survives_a_lost_vm_and_joins_its_batches(tmp_path):
     assert not (tmp_path / "vm").exists()
 
 
+def test_protected_filter_runs_pair_with_m2_and_leave_its_result_alone(tmp_path):
+    pilot_result(tmp_path)
+    m2 = tmp_path / "repo/results/m2-protected.json"
+    m2.write_text("M2")
+    p = launch(tmp_path, "--protected", "--margin", "0.9")
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert m2.read_text() == "M2"
+    result = json.loads((tmp_path / "repo/results/m3-protected-m90.json").read_text())
+    assert result["filter"] == {"margin": 0.9, "model_error": 0.0} and "verdict" not in result
+    cells = [(u["policy"], u["condition"]) for u in result["runs"]]
+    assert cells == [(p, c) for p in ("act", "diffusion") for c in ("nominal", "camera-severe")]
+    assert all(u["seeds"] == list(range(3000, 3050)) for u in result["runs"])
+    assert all(u["n_filter_steps"] == 150 for u in result["runs"])
+    batches = [m.name for m in (tmp_path / "repo/.local").glob("protected*")]
+    assert batches == ["protected-m90"]  # never M2's folder, whose finished batches have no filter
+
+
 @pytest.mark.parametrize("why", ["another policy", "no pilot"])
 def test_protected_run_needs_the_policies_of_the_pilot(tmp_path, why):
     if why == "another policy":
@@ -228,7 +245,10 @@ def test_tuning_mode_is_fixed_and_uses_only_its_own_seeds():
     [
         "--tune",
         "--model-error 0.2",
-        "--protected --margin 0.9",
+        "--protected --margin 0.8",
+        "--protected --margin 0.9 --model-error 0.2",
+        "--protected --margin 0.9 --first-seed 3000",
+        "--protected --margin 0.9 --conditions nominal",
         "--protected --tune --margin 0.9",
         "--tune --margin 0.7",
         "--first-seed 2500 --margin 0.9",
@@ -300,7 +320,14 @@ def test_rehearsal_with_the_filter_is_separate(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "args", ["--tune", "--margin 0.9", "--protected --margin 0.9", "--rehearse --model-error 0.2"]
+    "args",
+    [
+        "--tune",
+        "--margin 0.9",
+        "--protected --margin 0.8",
+        "--protected --margin 0.9 --model-error 0.2",
+        "--rehearse --model-error 0.2",
+    ],
 )
 def test_launcher_refuses_filter_options_that_make_no_sense(tmp_path, args):
     pilot_result(tmp_path)

@@ -124,6 +124,7 @@ Paired with V0 on the same seeds (exact McNemar): episodes with a violation, hel
 A result where violations fall but held transfers fall too is reported as such. No target is set.
 
 ## Cost
+Since 28 Dec 2026 V2 covers two conditions, 200 episodes, about 4.7 units (estimate); see the M3 protocol in SPEC. Before that:
 Protected V2 runs: 900 episodes, about 21 units (estimate from M2). With 113.5 units and a reserve of 90, only 23.5 are free. Tuning
 (3 units, or 6 if 80% is tested too), the sensitivity check (3) and V2 (21) need 27 to 30, so they do not all fit. Where M3 runs is decided after the tuning run.
 After it, 20.5 units are free (balance 110.48): not enough for V2 on all cells, with or without the sensitivity check.

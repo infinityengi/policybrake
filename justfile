@@ -58,6 +58,11 @@ filter-tune MARGIN *ARGS:
     systemd-inhibit --what=sleep:idle --mode=block --who=policybrake --why="M3 filter tuning" \
         python3 scripts/colab/launch_shift.py --tune --margin {{MARGIN}} {{ARGS}}
 
+# M3 protected runs with the arm filter (V2): both policies, 2 conditions, 200 episodes on the seeds of M2 (about 5 units, 2 h, L4)
+filter-protected *ARGS:
+    systemd-inhibit --what=sleep:idle --mode=block --who=policybrake --why="M3 protected runs" \
+        python3 scripts/colab/launch_shift.py --protected --margin 0.9 {{ARGS}}
+
 # test the shifts, violation checks and arm filter in the real simulator (small download, CPU, no Colab)
 test-sim *ARGS:
     env -u PYTHONPATH MUJOCO_GL=egl uv run --no-project --python 3.12 --with gym-aloha==0.1.5 \

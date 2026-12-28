@@ -65,6 +65,8 @@ Machine-wide procedures: ~/workspace-kit/runbooks/ (link, don't copy).
 - `just filter-tune 0.9`: 120 episodes on seeds 2500-2519, 3.0 units measured, limit 1.6 h plus 15 min, about 5 units.
   Result `results/m3-tune-m90.json`; `keep` in its verdict is the rule of the design. It was true on 27 Dec 2026, so 80% is not run.
 - `just filter-tune 0.9 --model-error 0.2`: the same with a wrong arm model, for the sensitivity check.
+- `just filter-protected`: V2 on nominal and camera-severe, 200 episodes on M2's seeds, result `results/m3-protected-m90.json`.
+  About 4.7 units and 1.7 h (estimate), limit 2.3 h plus 15 min, about 7 units. The launcher stops at a balance of 90, keeping the finished batches.
 - Each setting has its own folder in `.local/`; the same command again does only the missing batches. Each run needs Om's OK.
 - The job stops if the filter was asked for and an episode has no record of it.
 

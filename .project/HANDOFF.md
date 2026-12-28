@@ -1,4 +1,4 @@
-# Handoff (updated 2026-12-27, by Claude Code)
+# Handoff (updated 2026-12-28, by Claude Code)
 
 ## Now: M3 arm filter tuned on branch `feat/arm-filter`, margin fixed at 90%
 
@@ -6,8 +6,10 @@
 > table in `docs/M3-FILTER.md`. 0 of 120 have an overspeed (at most 6 allowed), so 90% is fixed in SPEC; do not run 80%.
 > - Checked: 6 cells of 20, filter settings in every record, totals match a recount, policies and packages identical to M2's.
 > - The 9 violations are hard finger contacts, 6 of them diffusion with the severe camera shift. No unfiltered runs on these seeds.
-> - The rehearsal before it passed (0.3 h). The branch is local, not pushed.
-> - Open: where the protected V2 runs go (at least 21 units, estimate; 20.5 free). Optional: wrong-model check, `just filter-tune 0.9 --model-error 0.2`
+> - The rehearsal before it passed (0.3 h).
+> - 28 Dec: `just filter-protected` is built on `feat/m3-protected` (service `pb-filter-protected`, log `.local/filter-protected.log`). Filter PR: infinityengi/policybrake#1, CI green.
+> - Om fixed M3 to nominal and camera-severe (SPEC, M3 protocol). V2 is 200 episodes, about 4.7 units (estimate). Next: design the alarm (V1, V3),
+>   calibrate on seeds 2000-2499, whatever V2 shows. Optional: wrong-model check, `just filter-tune 0.9 --model-error 0.2`
 >   (3 units, needs Om's OK).
 
 > **27 Dec 08:55, protected runs done: 900 episodes, one VM, 7.82 h, 21.2 units, balance 113.5, no sessions.** `results/m2-protected.json`,

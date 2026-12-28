@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 2026-12-28
+- feat: `just filter-protected` runs the protected episodes with the arm filter (V2)
+- docs: M3 covers two conditions, nominal and camera-severe, fixed in the spec before any protected M3 run
+
 ## 2026-12-27
 - results: filter tuning, 0 of 120 episodes with an overspeed (`results/m3-tune-m90.json`); margin fixed at 90% in the spec
 - feat: arm filter for M3 (one-step prediction of joint speed), `just filter-check` on the demonstrations, tuning runs with `just filter-tune`

@@ -29,6 +29,7 @@ ALL_CONDITIONS = (
 )
 PILOT = {"conditions": list(CONDITIONS), "first_seed": 1500, "episodes": 10, "batch": 10}
 PROTECTED = {"conditions": list(ALL_CONDITIONS), "first_seed": 3000, "episodes": 50, "batch": 10}
+PROTECTED_M3 = PROTECTED | {"conditions": ["nominal", "camera-severe"]}  # docs/SPEC.md, M3 protocol
 TUNE = {
     "conditions": ["nominal", "camera-severe", "delay-severe"],
     "first_seed": 2500,
@@ -36,6 +37,7 @@ TUNE = {
     "batch": 10,
 }
 RESERVED_FROM = 2000  # calibration, tuning and test seeds: only for the fixed protocols
+FIXED_MARGIN = 0.9  # docs/SPEC.md, fixed by the tuning run
 EVAL_LIMIT_S = 1800
 
 PTH = (
@@ -121,7 +123,7 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--root", type=Path, default=Path("/content/job"))
     p.add_argument("--policies", nargs="+", default=["act", "diffusion"])
     mode = p.add_mutually_exclusive_group()
-    mode.add_argument("--protected", action="store_true", help="the fixed M2 protocol on the test seeds")
+    mode.add_argument("--protected", action="store_true", help="the fixed protocol on the test seeds")
     mode.add_argument("--tune", action="store_true", help="the fixed tuning runs of the arm filter")
     p.add_argument("--margin", type=float, choices=[0.9, 0.8], help="use the arm filter with this margin")
     p.add_argument("--model-error", type=float, choices=[0.0, 0.2], help="predict with a too sluggish arm")
@@ -135,13 +137,14 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--release-after-s", type=int, default=0, help="the VM gives itself back after this time")
     a = p.parse_args(argv)
     fixed = a.protected or a.tune
-    for name, value in (PROTECTED if a.protected else TUNE if a.tune else PILOT).items():
+    protected = PROTECTED if a.margin is None else PROTECTED_M3
+    for name, value in (protected if a.protected else TUNE if a.tune else PILOT).items():
         if getattr(a, name) is None:
             setattr(a, name, value)
         elif fixed:
             p.error(f"the fixed protocols do not allow --{name.replace('_', '-')}")
-    if a.protected and a.margin is not None:
-        p.error("--protected is M2, without a filter")
+    if a.protected and (a.margin not in (None, FIXED_MARGIN) or a.model_error):
+        p.error(f"--protected runs without a filter (V0) or with the margin {FIXED_MARGIN} (V2)")
     if a.margin is None and (a.tune or a.model_error is not None):
         p.error("--tune and --model-error need --margin")
     if not fixed and a.first_seed + a.episodes > RESERVED_FROM:

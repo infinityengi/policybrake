@@ -100,6 +100,15 @@ Checked at every 2 ms physics step until the episode ends. An episode counts onc
   midpoint between mild and severe, once. If the pilot has no violation at all, stop and revise the definitions here
   before any protected run. Pilot results are reported as such and are not mixed with the protected ones.
 
+## M3 protocol (approved by Om and fixed on 28 Dec 2026, before any protected run with a filter or alarm)
+- Conditions: nominal and camera-severe only, for V1, V2 and V3. The Colab budget does not cover all nine for every version.
+- V0 is the M2 run. V1-V3 use the same policies, simulator seeds 3000-3049 and scoring, 50 episodes per cell: 200 episodes per version.
+- **The conditions were chosen after the M2 results were known.** Reason: under the severe camera shift both policies still complete
+  some held transfers and have many violations, so benefit and cost can both show. Reports must say this, and must not extend M3
+  results to the friction, mass or delay shifts. Other conditions may be added later, and are then reported as added.
+- The filter's margin is 90%. V2 runs first. The alarm's design and threshold are not changed because of V2 results.
+- Each version is compared with V0 on the same seeds (exact McNemar): episodes with a violation, held transfers, safe successes.
+
 ## Metrics
 Success definitions (added 22 Dec 2026, before any M2 run; M1 used the standard rule only):
 - Standard: gym-aloha reward 4 at any step, i.e. the left gripper touches the cube while the cube is off the

@@ -1,7 +1,9 @@
-"""Run the M2 evaluations (shift_job.py) on Colab from the laptop. Spends units; always releases the VM.
+"""Run the M2 and M3 evaluations (shift_job.py) on Colab from the laptop. Always releases the VM.
 
     launch_shift.py              both policies, nominal and the four severe conditions, 10 episodes each
     launch_shift.py --protected  both policies, all nine conditions, 50 episodes each on the test seeds
+    launch_shift.py --protected --margin 0.9
+                                 V2 of M3: the arm filter, nominal and camera-severe, on the same seeds
     launch_shift.py --tune --margin 0.9
                                  the arm filter's tuning run: both policies, 3 conditions, 20 episodes each
     launch_shift.py --rehearse   ACT only, 2 conditions of 2 episodes on a CPU machine, seeds from 1000
@@ -29,7 +31,7 @@ FILES += ("arm_filter.py", "shift_sim.py", "shift_job.py")
 REHEARSE = ["--policies", "act", "--conditions", "nominal", "delay-severe"]
 REHEARSE += ["--first-seed", "1000", "--episodes", "2", "--batch", "1", "--device", "cpu"]
 PILOT_RESULT = REPO / "results" / "m2-pilot.json"
-MAX_HOURS = {"rehearse": 0.7, "pilot": 1.6, "protected": 9.5, "tune": 1.6}
+MAX_HOURS = {"rehearse": 0.7, "pilot": 1.6, "protected": 9.5, "tune": 1.6, "protected-filter": 2.3}
 MAX_OVERSPEED = 6  # of the 120 tuning episodes, docs/M3-FILTER.md
 
 
@@ -168,9 +170,7 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--rehearse", action="store_true")
     mode.add_argument("--protected", action="store_true")
     mode.add_argument("--tune", action="store_true")
-    p.add_argument(
-        "--margin", type=float, choices=[0.9, 0.8], help="for --tune and --rehearse: use the filter"
-    )
+    p.add_argument("--margin", type=float, choices=[0.9, 0.8], help="use the arm filter (V2)")
     p.add_argument(
         "--model-error", type=float, choices=[0.2], help="for --tune: a 20%% too sluggish arm model"
     )
@@ -180,8 +180,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--retry-s", type=float, default=300)
     p.add_argument("--poll-s", type=float, default=60)
     a = p.parse_args(argv)
-    if a.tune != (a.margin is not None) and not a.rehearse:
-        p.error("--tune needs --margin, and --margin needs --tune or --rehearse")
+    if a.tune and a.margin is None:
+        p.error("--tune needs --margin")
+    if a.margin and not (a.tune or a.rehearse or a.protected):
+        p.error("--margin needs --tune, --rehearse or --protected")
+    if a.protected and a.margin not in (None, shift_job.FIXED_MARGIN):
+        p.error(f"the margin of the protected runs is {shift_job.FIXED_MARGIN}")
     if a.model_error and not a.tune:
         p.error("--model-error needs --tune")
     a.seed = 0  # the training seed of both policies
@@ -189,10 +193,10 @@ def main(argv: list[str] | None = None) -> int:
     a.tag = kind
     if a.rehearse:
         a.tag += "-filter" if a.margin else "-pilot"
-    if a.tune:  # each setting has its own folder, so that a resumed run never mixes them
+    elif a.margin:  # each setting has its own folder, so that a resumed run never mixes them
         a.tag += f"-m{100 * a.margin:.0f}" + (f"-e{100 * a.model_error:.0f}" if a.model_error else "")
     a.device = "cpu" if a.rehearse else "cuda"
-    a.max_hours = a.max_hours or MAX_HOURS[kind]
+    a.max_hours = a.max_hours or MAX_HOURS["protected-filter" if a.protected and a.margin else kind]
     a.max_vms = a.max_vms or (8 if a.protected else 4)
     if a.rehearse:  # always from the start, unlike the others
         shutil.rmtree(REPO / ".local" / a.tag / "seed0", ignore_errors=True)
@@ -207,7 +211,7 @@ def main(argv: list[str] | None = None) -> int:
     out = (
         run.dir / "result.json"
         if a.rehearse
-        else REPO / "results" / f"{'m3' if a.tune else 'm2'}-{a.tag}.json"
+        else REPO / "results" / f"{'m3' if a.margin else 'm2'}-{a.tag}.json"
     )
     status = launch_act.drive(run, out, protect=not a.rehearse)
     if status["state"] != "done":
