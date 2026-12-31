@@ -25,7 +25,7 @@ for episode. See <a href="#what-counts-as-success">what counts as success</a>.</
 | M0 | Repo, checks, measured Colab cost per step and per episode | done |
 | M1 | ACT baseline, 3 training seeds, 150 nominal episodes | **done: 71.3% success** |
 | M2 | Diffusion policy; shifts in friction, mass, camera pose, action delay | **done: 900 episodes**, two policies under nine conditions |
-| M3 | Conformal failure alarm, CBF safety filter, four-way comparison | planned |
+| M3 | Conformal failure alarm, one-step safety filter, four-way comparison | in progress: [filter-only runs](docs/PLAN.md#m3-result-arm-filter-only-v2-measured-28-dec-2026) done, violations 80 → 14 of 200 episodes, no clear change in success |
 | M4 | SmolVLA; ONNX/TensorRT export check | planned |
 | M5 | Report and video | planned |
 

@@ -181,3 +181,29 @@ Paired with the same policy's nominal episodes (exact McNemar test on the same 5
 - Three more versions of the same 900 episodes in M3 would need about 64 units at this cost (estimate, before the alarm and
   the filter add time; 20.5 units are free after the filter's tuning run). They do not fit on Colab: use CLAIX CPU nodes, more units, or fewer conditions, decided before M3 runs.
   Decided on 28 Dec 2026: two conditions, nominal and camera-severe (`docs/SPEC.md`, M3 protocol). V2 is about 4.7 units (estimate).
+
+## M3 result: arm filter only (V2), measured 28 Dec 2026
+200 episodes, protocol in `docs/SPEC.md`: two conditions, seeds 3000-3049, the same policies and packages as V0 (M2).
+Counts of 50, `results/m3-protected-m90.json`. p: paired exact McNemar test against V0, not corrected for the number of tests.
+
+| Policy | Condition | Violation V0 / V2 | p | Overspeed | Hard contact | Held | p | Safe success | p |
+|---|---|---|---|---|---|---|---|---|---|
+| ACT | nominal | 22 / 3 (1.3-16.5%) | < 0.001 | 22 / 1 | 1 / 2 | 28 / 25 | 0.25 | 22 / 24 | 0.63 |
+| ACT | camera, severe | 23 / 1 (0.1-10.6%) | < 0.001 | 23 / 0 | 1 / 1 | 27 / 27 | 1.0 | 22 / 27 | 0.063 |
+| Diffusion | nominal | 8 / 2 (0.5-13.7%) | 0.031 | 8 / 0 | 2 / 2 | 23 / 23 | 1.0 | 22 / 23 | 1.0 |
+| Diffusion | camera, severe | 27 / 8 (7.2-29.1%) | < 0.001 | 26 / 0 | 8 / 8 | 7 / 5 | 0.5 | 4 / 5 | 1.0 |
+
+- In total 14 of 200 episodes have a violation, against 80 without the filter; an overspeed 1 against 79. The one left reaches 1.08 times
+  the limit.
+- **Hard finger contacts are not reduced: 13 against 12.** They are 13 of the 14 violating episodes. The filter does not address them.
+- No clear change in held transfers (80 against 85 of 200) or safe successes (79 against 70). With 50 episodes per cell, a moderate
+  loss or gain could go unnoticed. The filter makes the motion safer in speed; it is not shown to make the policy more successful.
+- Dropped cubes, V0 / V2: 5 / 2, 3 / 2, 1 / 5, 3 / 1. No cell differs clearly (p at least 0.125).
+- The filter changed 0.6 to 1.4% of the steps per cell and took at most 1.0 ms (median) and 7.1 ms (99th percentile) in any episode.
+- **The pairs are not perfectly matched.** Of 94 episodes in which the filter changed nothing, 34 give exactly the largest speeds of V0;
+  of the 39 with diffusion, nominal, none does. An unchanged command is passed on as it is, and ACT episodes differ mostly by whole
+  batches, so small GPU differences between runs are the likely cause (not proven; M1 was not exactly repeatable either). The pairs
+  thus contain some rerun noise. In 3 of these 94, V0 had an overspeed and V2 had none without the filter acting.
+- Best case: the filter's arm model equals the simulated arm. The check with a wrong model has not been run with a policy.
+- Holds for these two conditions only, chosen after the M2 results were known, and for one training seed per policy.
+- Cost: 1.79 VM hours on one L4, 4.8 units (110.48 to 105.70). 15.7 units are left above the reserve.

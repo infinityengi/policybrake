@@ -1,15 +1,20 @@
 # Handoff (updated 2026-12-28, by Claude Code)
 
-## Now: M3 arm filter tuned on branch `feat/arm-filter`, margin fixed at 90%
+## Now: M3 filter-only runs (V2) done on branch `feat/m3-protected`; next is the alarm
+
+> **28 Dec 22:57, V2 done: 200 episodes, one L4, 1.79 h, 4.8 units, balance 105.70, no sessions.** `results/m3-protected-m90.json`, table in PLAN.
+> - Violations 14 against 80 of 200 without the filter, overspeed 1 against 79, hard contacts 13 against 12, held 80 against 85.
+> - Checked: 4 cells of 50 on seeds 3000-3049, filter settings in every record, totals match a recount, policies and packages as in M2.
+> - Pairs contain rerun noise: untouched episodes are often not identical to V0 (likely GPU differences between runs, see PLAN).
+> - Next: design the alarm (V1, V3), calibrate on seeds 2000-2499. Do not change its design because of V2. 15.7 units are free.
 
 > **27 Dec 22:06, tuning run done: 120 episodes on seeds 2500-2519, 1.13 h, 3.0 units, balance 110.48, no sessions.** `results/m3-tune-m90.json`,
 > table in `docs/M3-FILTER.md`. 0 of 120 have an overspeed (at most 6 allowed), so 90% is fixed in SPEC; do not run 80%.
 > - Checked: 6 cells of 20, filter settings in every record, totals match a recount, policies and packages identical to M2's.
 > - The 9 violations are hard finger contacts, 6 of them diffusion with the severe camera shift. No unfiltered runs on these seeds.
 > - The rehearsal before it passed (0.3 h).
-> - 28 Dec: `just filter-protected` is built on `feat/m3-protected` (service `pb-filter-protected`, log `.local/filter-protected.log`). Filter PR: infinityengi/policybrake#1, CI green.
-> - Om fixed M3 to nominal and camera-severe (SPEC, M3 protocol). V2 is 200 episodes, about 4.7 units (estimate). Next: design the alarm (V1, V3),
->   calibrate on seeds 2000-2499, whatever V2 shows. Optional: wrong-model check, `just filter-tune 0.9 --model-error 0.2`
+> - 28 Dec: `just filter-protected` is built on `feat/m3-protected` (done, see above). Filter PR: infinityengi/policybrake#1, CI green.
+> - Om fixed M3 to nominal and camera-severe (SPEC, M3 protocol). Optional: wrong-model check, `just filter-tune 0.9 --model-error 0.2`
 >   (3 units, needs Om's OK).
 
 > **27 Dec 08:55, protected runs done: 900 episodes, one VM, 7.82 h, 21.2 units, balance 113.5, no sessions.** `results/m2-protected.json`,

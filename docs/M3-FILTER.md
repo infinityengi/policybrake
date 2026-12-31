@@ -1,6 +1,6 @@
 # M3 safety filter (V2): design
 
-Status: approved by Om on 27 Dec 2026; the braking step (4) was corrected the same day, with Om's OK. The margin is fixed at 90% after the tuning run (same day). No protected run with the filter yet.
+Status: approved by Om on 27 Dec 2026; the braking step (4) was corrected the same day, with Om's OK. The margin is fixed at 90% after the tuning run (same day). The protected runs (V2) were done on 28 Dec 2026: result in `docs/PLAN.md`.
 
 ## Purpose
 V2 puts a filter between the policy and the arms. It changes a command only when that command would break a limit,

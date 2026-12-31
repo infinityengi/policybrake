@@ -3,6 +3,7 @@
 Newest first.
 
 ## 2026-12-28
+- results: M3 filter-only runs, 200 protected episodes (`results/m3-protected-m90.json`): violations 14 against 80, table in the plan
 - feat: `just filter-protected` runs the protected episodes with the arm filter (V2)
 - docs: M3 covers two conditions, nominal and camera-severe, fixed in the spec before any protected M3 run
 
